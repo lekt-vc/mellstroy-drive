@@ -1,7 +1,6 @@
 ﻿window.MELLDRIVE_MODELS_KEY = 'melldrive_fleet_models_v3';
 
 window.MELLDRIVE_DEFAULT_MODELS = [
-    // Эконом
     {
         modelId: 'priora',
         name: 'Lada Priora',
@@ -46,8 +45,6 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         img: 'assets/img/cars/granta-sport.jpg',
         plates: ['Т301СТ77', 'У302СТ190', 'Х303СТ777']
     },
-
-    // Комфорт
     {
         modelId: 'rapid',
         name: 'Skoda Rapid',
@@ -103,8 +100,6 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         img: 'assets/img/cars/geely-coolray.jpg',
         plates: ['А441КМ77', 'В442КМ190', 'Е443КМ777']
     },
-
-    // Суприм
     {
         modelId: 'audi-rs7',
         name: 'Audi RS7',
@@ -338,52 +333,56 @@ window.getUserActiveBooking = function(email) {
     }
 };
 
-// Отзывы строго по конкретной машине (carId) и 1 отзыв = 1 аренда (bookingId)
-window.getCarReviews = function(carId) {
+// Очищаем устаревшие/фейковые отзывы без bookingId и plate, чтобы не было чужих или накрученных оценок
+window.getVerifiedReviewsList = function() {
     try {
         const raw = localStorage.getItem('melldrive_reviews_v1');
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
-        return parsed.filter(r => r && r.status === 'Опубликован' && String(r.carId) === String(carId));
+        const clean = parsed.filter(r => r && r.bookingId && r.plate && r.carId != null);
+        if (clean.length !== parsed.length) {
+            localStorage.setItem('melldrive_reviews_v1', JSON.stringify(clean));
+        }
+        return clean;
     } catch (e) {
         return [];
     }
 };
 
-window.getCarRatingStats = function(carId) {
-    const matched = window.getCarReviews(carId);
+// Отзывы строго по конкретной машине (carId И plate)
+window.getCarReviews = function(carId, plate) {
+    const normPlate = plate ? window.normalizePlate(plate) : '';
+    return window.getVerifiedReviewsList().filter(r =>
+        r.status === 'Опубликован' &&
+        String(r.carId) === String(carId) &&
+        (!normPlate || window.normalizePlate(r.plate) === normPlate)
+    );
+};
+
+window.getCarRatingStats = function(carId, plate) {
+    const matched = window.getCarReviews(carId, plate);
     if (!matched.length) return { count: 0, avg: 0 };
     const sum = matched.reduce((acc, item) => acc + Math.min(5, Math.max(1, Number(item.rating) || 5)), 0);
     return { count: matched.length, avg: Number((sum / matched.length).toFixed(1)) };
 };
 
+// Рейтинг конкретной модели в каталоге строго по её госномерам (никакого пересечения с другими моделями!)
 window.getModelAggregateRatingStats = function(modelId) {
     const units = window.buildMellFleetUnits(false).filter(u => u.modelId === modelId);
-    const unitIds = new Set(units.map(u => String(u.id)));
-    try {
-        const raw = localStorage.getItem('melldrive_reviews_v1');
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(parsed)) return { count: 0, avg: 0 };
-        const matched = parsed.filter(r => r && r.status === 'Опубликован' && unitIds.has(String(r.carId)));
-        if (!matched.length) return { count: 0, avg: 0 };
-        const sum = matched.reduce((acc, item) => acc + Math.min(5, Math.max(1, Number(item.rating) || 5)), 0);
-        return { count: matched.length, avg: Number((sum / matched.length).toFixed(1)) };
-    } catch (e) {
-        return { count: 0, avg: 0 };
-    }
+    const validPlates = new Set(units.map(u => window.normalizePlate(u.plate)));
+    const matched = window.getVerifiedReviewsList().filter(r =>
+        r.status === 'Опубликован' &&
+        validPlates.has(window.normalizePlate(r.plate))
+    );
+    if (!matched.length) return { count: 0, avg: 0 };
+    const sum = matched.reduce((acc, item) => acc + Math.min(5, Math.max(1, Number(item.rating) || 5)), 0);
+    return { count: matched.length, avg: Number((sum / matched.length).toFixed(1)) };
 };
 
 window.hasReviewForBooking = function(bookingId) {
     if (!bookingId) return false;
-    try {
-        const raw = localStorage.getItem('melldrive_reviews_v1');
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(parsed)) return false;
-        return parsed.some(r => r && String(r.bookingId) === String(bookingId));
-    } catch (e) {
-        return false;
-    }
+    return window.getVerifiedReviewsList().some(r => String(r.bookingId) === String(bookingId));
 };
 
 window.mellCarPlaceholder = function(imgEl, title, category) {

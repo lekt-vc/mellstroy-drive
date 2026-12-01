@@ -15,6 +15,13 @@
                 document.documentElement.style.colorScheme = 'light';
                 document.documentElement.style.backgroundColor = '#f3f5f9';
             }
+            try {
+                var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
+            } catch (e) {
+                document.documentElement.setAttribute('data-role', 'guest');
+            }
         })();
     </script>
     <title>Личный кабинет — MELLDRIVE</title>
@@ -87,9 +94,7 @@
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
                     <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link active">Кабинет</a></li>
-                    <li><a href="admin.html" class="nav__link">Админка</a></li>
-                    <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
-                </ul>
+                    </ul>
             </nav>
             <div class="header__actions">
                 <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
@@ -144,9 +149,7 @@
                     <h4>Аккаунт и сервис</h4>
                     <ul class="footer__links">
                         <li><a href="profile.html">Личный кабинет</a></li>
-                        <li><a href="admin.html">Панель администратора</a></li>
-                        <li><a href="ui-kit.html">UI-кит системы</a></li>
-                    </ul>
+                        </ul>
                 </div>
             </div>
             <div class="footer__bottom">
@@ -381,3 +384,4 @@
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
+

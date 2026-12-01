@@ -28,6 +28,22 @@ body.light-theme {
     --gold-soft: rgba(180, 83, 9, 0.14) !important;
 }
 
+/* Нулевая вспышка: скрываем ссылки по роли до загрузки JS */
+:root:not([data-role="admin"]) a[href*="admin.html"],
+:root:not([data-role="admin"]) a[href*="ui-kit.html"],
+:root:not([data-role="admin"]) li:has(> a[href*="admin.html"]),
+:root:not([data-role="admin"]) li:has(> a[href*="ui-kit.html"]) {
+    display: none !important;
+}
+:root[data-role="guest"] a[href*="profile.html"],
+:root[data-role="guest"] li:has(> a[href*="profile.html"]) {
+    display: none !important;
+}
+:root[data-role="user"] a[href*="register.html"],
+:root[data-role="admin"] a[href*="register.html"] {
+    display: none !important;
+}
+
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; scroll-behavior: smooth; }
 
@@ -84,7 +100,7 @@ a { color: inherit; text-decoration: none; }
 .section__header .section__title { margin-bottom: 6px; }
 .section__header .section__subtitle { margin: 0; }
 
-/* Шапка */
+/* Единая широкая шапка на всех страницах */
 .header {
     width: 100%;
     position: sticky;
@@ -191,7 +207,7 @@ body.light-theme .header {
     color: var(--gold);
 }
 
-/* Кнопки с чёткими рамками */
+/* Кнопки */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -261,7 +277,7 @@ body.light-theme .hero .container {
 .nowrap-phrase { white-space: nowrap; }
 .text-gradient { color: var(--gold); }
 
-/* Карточки и приближение фото при наведении */
+/* Карточки и zoom фото */
 .cars-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -329,7 +345,7 @@ body.light-theme .car-card {
 .car-card__price { font-size: 1.1rem; font-weight: 800; color: var(--gold); }
 .car-card__price-sub { font-size: 0.84rem; color: var(--text-muted); }
 
-/* Реалистичный российский госномер как на фото */
+/* Российский госномер */
 .ru-plate {
     display: inline-flex;
     align-items: stretch;
@@ -353,10 +369,7 @@ body.light-theme .car-card {
     align-items: center;
     gap: 2px;
 }
-.ru-plate__main b {
-    font-size: 0.94rem;
-    font-weight: 900;
-}
+.ru-plate__main b { font-size: 0.94rem; font-weight: 900; }
 .ru-plate__reg {
     border-left: 1.5px solid #111827;
     padding: 2px 5px;
@@ -387,7 +400,7 @@ body.light-theme .car-card {
 .ru-plate--lg .ru-plate__main b { font-size: 1.15rem; }
 .ru-plate--lg .ru-plate__reg { padding: 3px 8px; font-size: 0.8rem; min-width: 34px; }
 
-/* FAQ Аккордеон */
+/* FAQ */
 .faq-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
@@ -399,9 +412,7 @@ body.light-theme .car-card {
     border-radius: var(--radius);
     padding: 16px 20px;
 }
-.faq-item[open] {
-    border-color: var(--gold);
-}
+.faq-item[open] { border-color: var(--gold); }
 .faq-item summary {
     cursor: pointer;
     font-weight: 700;
@@ -413,23 +424,11 @@ body.light-theme .car-card {
     gap: 12px;
 }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after {
-    content: "+";
-    font-size: 1.3rem;
-    color: var(--gold);
-    font-weight: 800;
-}
-.faq-item[open] summary::after {
-    content: "−";
-}
-.faq-item p {
-    margin: 12px 0 0;
-    color: var(--text-muted);
-    font-size: 0.92rem;
-    line-height: 1.55;
-}
+.faq-item summary::after { content: "+"; font-size: 1.3rem; color: var(--gold); font-weight: 800; }
+.faq-item[open] summary::after { content: "−"; }
+.faq-item p { margin: 12px 0 0; color: var(--text-muted); font-size: 0.92rem; line-height: 1.55; }
 
-/* Многоколоночный подвал */
+/* Подвал */
 .footer {
     margin-top: 56px;
     border-top: 1.5px solid var(--border);
@@ -450,22 +449,9 @@ body.light-theme .footer {
     padding-bottom: 26px;
     border-bottom: 1px solid var(--border);
 }
-.footer__col h4 {
-    margin: 0 0 12px;
-    color: var(--text-main);
-    font-size: 0.96rem;
-    font-weight: 800;
-}
-.footer__links {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 8px;
-}
-.footer__links a:hover {
-    color: var(--gold);
-}
+.footer__col h4 { margin: 0 0 12px; color: var(--text-main); font-size: 0.96rem; font-weight: 800; }
+.footer__links { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.footer__links a:hover { color: var(--gold); }
 .footer__bottom {
     padding-top: 18px;
     display: flex;

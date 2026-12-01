@@ -7,7 +7,6 @@
     const ACCOUNT_COOKIE = 'melldrive_account_cookie';
     const DB_KEY = 'melldrive_accounts_db_v1';
 
-    // SVG-иконки без солнца: лампа/контраст для перехода в светлую тему, полумесяц для тёмной
     const ICON_TO_LIGHT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>';
     const ICON_TO_DARK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
@@ -51,9 +50,9 @@
             btn.setAttribute('aria-label', isLight ? 'Включить тёмную тему' : 'Включить светлую тему');
             btn.title = isLight ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
         });
+        window.dispatchEvent(new CustomEvent('mell-theme-changed', { detail: { theme: isLight ? 'light' : 'dark' } }));
     }
 
-    // Синхронизация сессии и куки аккаунта
     let activeSess = null;
     try {
         const sessRaw = localStorage.getItem(SESSION_KEY);
@@ -111,13 +110,20 @@
         }
     } catch (e) {}
 
+    const isInPages = window.location.pathname.includes('/pages/') || window.location.pathname.includes('\\pages\\');
+    const pagesPrefix = isInPages ? '' : 'pages/';
+
     window.mellLogout = function() {
         localStorage.removeItem(SESSION_KEY);
         localStorage.removeItem('melldrive_admin_session_v1');
         setCookie(ACCOUNT_COOKIE, '', 0);
-        const isInPages = window.location.pathname.includes('/pages/') || window.location.pathname.includes('\\pages\\');
         window.location.href = isInPages ? '../index.html' : 'index.html';
     };
+
+    const loggedIn = Boolean(activeSess && activeSess.loggedIn === true && activeSess.email);
+    const isAdmin = Boolean(loggedIn && (activeSess.role === 'admin' || activeSess.email.toLowerCase() === 'admin@melldrive.ru'));
+    const roleAttr = isAdmin ? 'admin' : (loggedIn ? 'user' : 'guest');
+    document.documentElement.setAttribute('data-role', roleAttr);
 
     applyTheme(getSavedTheme());
 
@@ -138,9 +144,6 @@
         applyTheme(isLight ? 'dark' : 'light');
     });
 
-    const loggedIn = Boolean(activeSess && activeSess.loggedIn === true && activeSess.email);
-    const isAdmin = Boolean(loggedIn && (activeSess.role === 'admin' || activeSess.email.toLowerCase() === 'admin@melldrive.ru'));
-
     if (!loggedIn) {
         document.querySelectorAll('header a[href*="profile.html"]').forEach(a => {
             const li = a.closest('li');
@@ -159,13 +162,35 @@
         });
     }
 
-    // Админка и UI-кит отображаются ТОЛЬКО в аккаунте админки
-    if (!isAdmin) {
-        document.querySelectorAll('a[href*="admin.html"], a[href*="ui-kit.html"]').forEach(a => {
-            const li = a.closest('li');
-            if (li) li.remove();
-            else a.remove();
-        });
+    // Строго удаляем все статические ссылки на админку и UI-кит и добавляем их ТОЛЬКО для админа
+    document.querySelectorAll('a[href*="admin.html"], a[href*="ui-kit.html"]').forEach(a => {
+        const li = a.closest('li');
+        if (li) li.remove();
+        else a.remove();
+    });
+
+    if (isAdmin) {
+        const navList = document.querySelector('header .nav__list');
+        if (navList) {
+            const curPath = window.location.pathname.toLowerCase();
+            const liAdmin = document.createElement('li');
+            liAdmin.innerHTML = `<a href="${pagesPrefix}admin.html" class="nav__link ${curPath.endsWith('admin.html') ? 'active' : ''}">Админка</a>`;
+            const liUi = document.createElement('li');
+            liUi.innerHTML = `<a href="${pagesPrefix}ui-kit.html" class="nav__link ${curPath.endsWith('ui-kit.html') ? 'active' : ''}">UI-кит</a>`;
+            navList.appendChild(liAdmin);
+            navList.appendChild(liUi);
+        }
+
+        const footerCols = document.querySelectorAll('.footer__grid .footer__col');
+        const lastFooterList = footerCols.length ? footerCols[footerCols.length - 1].querySelector('.footer__links') : null;
+        if (lastFooterList) {
+            const fAdmin = document.createElement('li');
+            fAdmin.innerHTML = `<a href="${pagesPrefix}admin.html">Панель администратора</a>`;
+            const fUi = document.createElement('li');
+            fUi.innerHTML = `<a href="${pagesPrefix}ui-kit.html">UI-кит системы</a>`;
+            lastFooterList.appendChild(fAdmin);
+            lastFooterList.appendChild(fUi);
+        }
     }
 
     if (typeof window.buildMellFleetUnits === 'function') {
@@ -177,7 +202,7 @@
         });
     }
 
-    // Падающий снег в шапке (белый на тёмной теме, графитовый на светлой)
+    // Падающий снег в шапке
     function initHeaderSnow() {
         const header = document.querySelector('header.header');
         if (!header || header.querySelector('.header-snow-canvas')) return;

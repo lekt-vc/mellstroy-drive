@@ -3,179 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MELLDRIVE — UI-кит и дизайн-система (Этап 3)</title>
+    <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+            try {
+                var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                var isAdmin = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                if (!isAdmin) {
+                    window.location.replace('../index.html');
+                }
+                document.documentElement.setAttribute('data-role', isAdmin ? 'admin' : 'guest');
+            } catch (e) {
+                window.location.replace('../index.html');
+            }
+        })();
+    </script>
+    <title>UI-кит системы — MELLDRIVE</title>
     <link rel="stylesheet" href="../assets/css/main.css">
     <style>
-        .uikit-section { padding: 48px 0; border-bottom: 1px solid var(--border); }
-        .uikit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 20px; }
-        .swatch { padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
-        .btn-demo-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
-        .btn--disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
-        .field-demo { display: grid; gap: 12px; max-width: 420px; margin-top: 16px; }
-        .field-demo input {
-            width: 100%; padding: 10px 12px; border-radius: 8px;
-            background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+        .uikit-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
         }
-        .field-demo input.input-error { border-color: var(--danger); }
-        .field-error-msg { color: var(--danger); font-size: 0.85rem; }
+        .uikit-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
+            display: grid;
+            gap: 14px;
+            align-content: start;
+        }
+        .swatch-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .swatch {
+            flex: 1;
+            min-width: 85px;
+            padding: 12px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
     </style>
-<style id="force-nav-visible">
-  .header, .header .container, .header__container { overflow: visible !important; }
-  .header .nav, .header nav {
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    position: static !important;
-    transform: none !important;
-    max-height: none !important;
-    width: auto !important;
-    background: transparent !important;
-  }
-  .header .nav__list {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    gap: 16px !important;
-  }
-  .header .nav__link { display: inline-block !important; white-space: nowrap !important; }
-</style>
 </head>
 <body>
     <header class="header">
         <div class="container header__container">
-            <a href="../index.html" class="logo">
-                <span class="logo__highlight">MELL</span>DRIVE
-            </a>
-                                                <nav class="nav" id="mainNav" style="display:flex; visibility:visible; opacity:1;">
-                <ul class="nav__list" style="display:flex; flex-wrap:wrap; gap:16px; list-style:none; margin:0; padding:0; align-items:center;">
-                    <li><a href="../index.html" class="nav__link" style="white-space:nowrap;">Главная</a></li>
-                    <li><a href="catalog.html" class="nav__link " style="white-space:nowrap;">Автопарк</a></li>
-                    <li><a href="map.html" class="nav__link " style="white-space:nowrap;">Карта зон</a></li>
-                    <li><a href="profile.html" class="nav__link " style="white-space:nowrap;">Кабинет</a></li>
-                    <li><a href="admin.html" class="nav__link " style="white-space:nowrap;">Админка</a></li>
-                    <li><a href="ui-kit.html" class="nav__link active" style="white-space:nowrap;">UI-кит</a></li>
+            <a href="../index.html" class="logo"><span class="logo__highlight">MELL</span>DRIVE</a>
+            <nav class="nav" id="mainNav">
+                <ul class="nav__list">
+                    <li><a href="../index.html" class="nav__link">Главная</a></li>
+                    <li><a href="catalog.html" class="nav__link">Автопарк</a></li>
+                    <li><a href="map.html" class="nav__link">Карта зон</a></li>
+                    <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
+                    <li><a href="profile.html" class="nav__link">Кабинет</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <a href="../index.html" class="btn btn--primary btn--sm">← На сайт</a>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
+                <button type="button" class="btn btn--outline btn--sm" onclick="window.mellLogout()">Выйти</button>
             </div>
         </div>
     </header>
 
-    <main class="container">
-        <section class="uikit-section">
-            <h1>UI-кит проекта «MELLDRIVE»</h1>
-            <p style="color: var(--text-muted); margin-top: 8px;">Команда MellSquad • Этап 3: цветовая палитра, типографика, состояния кнопок и полей ввода (320–1920 px).</p>
+    <main class="section">
+        <div class="container">
+            <h1 class="section__title">UI-кит дизайн-системы MELLDRIVE</h1>
+            <p class="section__subtitle">Служебная витрина компонентов интерфейса (доступна только в аккаунте администратора)</p>
 
             <div class="uikit-grid">
-                <div class="swatch" style="background:#09090d;"><strong>Background</strong><br><small>#09090d</small></div>
-                <div class="swatch" style="background:#161622;"><strong>Surface Card</strong><br><small>#161622</small></div>
-                <div class="swatch" style="background:#9333ea; color:#fff;"><strong>Primary Neon</strong><br><small>#9333ea</small></div>
-                <div class="swatch" style="background:#eab308; color:#000;"><strong>Gold Accent</strong><br><small>#eab308</small></div>
-            </div>
-        </section>
+                <div class="uikit-card">
+                    <h3 style="margin:0;">1. Цветовые токены</h3>
+                    <div class="swatch-row">
+                        <div class="swatch" style="background:var(--gold); color:#111827;">--gold</div>
+                        <div class="swatch" style="background:var(--bg-main);">--bg-main</div>
+                        <div class="swatch" style="background:var(--bg-elevated);">--bg-elevated</div>
+                    </div>
+                    <div class="swatch-row">
+                        <div class="swatch" style="background:rgba(34,197,94,0.18); color:var(--success);">--success</div>
+                        <div class="swatch" style="background:rgba(239,68,68,0.18); color:var(--danger);">--danger</div>
+                    </div>
+                </div>
 
-        <section class="uikit-section">
-            <h2>Состояния кнопок</h2>
-            <div class="btn-demo-row">
-                <button type="button" class="btn btn--primary">Primary</button>
-                <button type="button" class="btn btn--secondary">Secondary</button>
-                <button type="button" class="btn btn--outline">Outline</button>
-                <button type="button" class="btn btn--danger">Danger</button>
-                <button type="button" class="btn btn--primary btn--disabled" disabled>Disabled</button>
-            </div>
-        </section>
+                <div class="uikit-card">
+                    <h3 style="margin:0;">2. Кнопки и состояния</h3>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn--primary">Основная</button>
+                        <button type="button" class="btn btn--outline">С обводкой</button>
+                        <button type="button" class="btn btn--danger">Опасная</button>
+                        <button type="button" class="btn btn--primary btn--sm">Малая</button>
+                    </div>
+                </div>
 
-        <section class="uikit-section">
-            <h2>Поля ввода и валидация</h2>
-            <div class="field-demo">
-                <label>Обычное поле ввода
-                    <input type="text" placeholder="Например: Водитель (lekt-vc)">
-                </label>
-                <label>Поле с ошибкой валидации
-                    <input type="text" class="input-error" value="некорректный-email">
-                    <span class="field-error-msg">Введите корректный e-mail адрес</span>
-                </label>
+                <div class="uikit-card">
+                    <h3 style="margin:0;">3. Регистрационные знаки и бейджи</h3>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;" id="uiPlatesDemo"></div>
+                    <div>
+                        <span class="hero__badge">Эконом • Комфорт • Суприм</span>
+                    </div>
+                </div>
+
+                <div class="uikit-card">
+                    <h3 style="margin:0;">4. Рейтинг и поля ввода</h3>
+                    <div class="star-picker">
+                        <button type="button" class="star-btn active">★</button>
+                        <button type="button" class="star-btn active">★</button>
+                        <button type="button" class="star-btn active">★</button>
+                        <button type="button" class="star-btn active">★</button>
+                        <button type="button" class="star-btn">★</button>
+                    </div>
+                    <input type="text" placeholder="Поле ввода (1.5px border)" style="padding:10px 12px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg-main); color:var(--text-main);">
+                </div>
             </div>
-        </section>
+        </div>
     </main>
 
-<script>
-(function() {
-    let isAdmin = false;
-    try {
-        const a = JSON.parse(localStorage.getItem('melldrive_admin_session_v1') || 'null');
-        isAdmin = Boolean(a && a.isAdmin === true);
-    } catch (e) {}
-    if (!isAdmin) {
-        document.querySelectorAll('header a[href*="admin.html"]').forEach(a => {
-            const li = a.closest('li');
-            if (li) li.remove();
-            else a.remove();
-        });
-    }
-})();
-</script>
-<script>
-(function() {
-    const SESSION_KEY = 'melldrive_active_session_v1';
-    const DB_KEY = 'melldrive_accounts_db_v1';
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p style="margin:0 0 10px;">Дизайн-система и компоненты интерфейса каршеринга MELLDRIVE.</p>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <ul class="footer__links">
+                        <li><a href="../index.html">Главная</a></li>
+                        <li><a href="catalog.html">Каталог автопарка</a></li>
+                        <li><a href="map.html">Карта автомобилей и зон</a></li>
+                        <li><a href="../index.html#faq">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Классы и оплата</h4>
+                    <ul class="footer__links">
+                        <li><a href="catalog.html?cat=%D0%AD%D0%BA%D0%BE%D0%BD%D0%BE%D0%BC">Эконом — от 6 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%9A%D0%BE%D0%BC%D1%84%D0%BE%D1%80%D1%82">Комфорт — от 11 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%A1%D1%83%D0%BF%D1%80%D0%B8%D0%BC">Суприм — от 35 ₽/мин</a></li>
+                        <li><a href="map.html">Оплата картой и через СБП</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Аккаунт и сервис</h4>
+                    <ul class="footer__links">
+                        <li><a href="profile.html">Личный кабинет</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>© 2026 MELLDRIVE • UI-кит системы</span>
+                <span>Москва и Московская область</span>
+            </div>
+        </div>
+    </footer>
 
-    // Удаляем старые демо-записи, если остались в localStorage
-    try {
-        const rawDb = localStorage.getItem(DB_KEY);
-        if (rawDb) {
-            const parsedDb = JSON.parse(rawDb);
-            if (Array.isArray(parsedDb)) {
-                const filtered = parsedDb.filter(acc => acc && acc.email && acc.email.toLowerCase() !== 'demo@melldrive.ru');
-                localStorage.setItem(DB_KEY, JSON.stringify(filtered));
-            }
-        }
-    } catch (e) {}
-
-    function hasActiveSession() {
-        try {
-            const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-            return Boolean(s && s.loggedIn === true && s.email);
-        } catch (e) {
-            return false;
-        }
-    }
-
-    window.mellLogout = function() {
-        localStorage.removeItem(SESSION_KEY);
-        const isInPages = window.location.pathname.includes('/pages/') || window.location.pathname.includes('\\pages\\');
-        window.location.href = isInPages ? '../index.html' : 'index.html';
-    };
-
-    const loggedIn = hasActiveSession();
-
-    // Если сессии нет — убираем ссылки на кабинет из меню
-    if (!loggedIn) {
-        document.querySelectorAll('a[href*="profile.html"]').forEach(a => {
-            const li = a.closest('li');
-            if (li) li.remove();
-            else a.remove();
-        });
-    }
-
-    // Навешиваем выход на любые кнопки/ссылки с data-logout или #logoutBtn
-    document.querySelectorAll('[data-logout], #logoutBtn').forEach(el => {
-        el.addEventListener('click', (e) => {
-            e.preventDefault();
-            window.mellLogout();
-        });
-    });
-})();
-</script>
-<script src="../assets/js/theme-session.js"></script>
+    <script src="../assets/js/fleet-data.js"></script>
+    <script>
+        document.getElementById('uiPlatesDemo').innerHTML =
+            window.renderRuPlate('А101МР77', false) +
+            window.renderRuPlate('О911СУ77', true);
+    </script>
+    <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-
-
-
-
-
-
-
-

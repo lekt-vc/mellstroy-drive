@@ -15,10 +15,17 @@
                 document.documentElement.style.colorScheme = 'light';
                 document.documentElement.style.backgroundColor = '#f3f5f9';
             }
+            try {
+                var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
+            } catch (e) {
+                document.documentElement.setAttribute('data-role', 'guest');
+            }
         })();
     </script>
     <title>Карта автомобилей и зон — Москва и Подмосковье | MELLDRIVE</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
     <link rel="stylesheet" href="../assets/css/main.css">
     <style>
         .map-layout {
@@ -37,7 +44,8 @@
             position: relative;
             z-index: 1;
         }
-        #carsLeafletMap { width: 100%; height: 100%; }
+        #carsLeafletMap { width: 100%; height: 100%; z-index: 1; }
+        .leaflet-control-attribution { font-size: 10px !important; }
         .car-map-pin {
             display: inline-flex;
             align-items: center;
@@ -62,9 +70,7 @@
             border-radius: 50%;
             background: #22c55e;
         }
-        .car-map-pin--busy .car-map-pin__dot {
-            background: #ef4444;
-        }
+        .car-map-pin--busy .car-map-pin__dot { background: #ef4444; }
         .zone-card, .plate-checker-box {
             background: var(--bg-card);
             border: 1.5px solid var(--border);
@@ -142,13 +148,11 @@
                     <li><a href="map.html" class="nav__link active">Карта зон</a></li>
                     <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link">Кабинет</a></li>
-                    <li><a href="admin.html" class="nav__link">Админка</a></li>
-                    <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
                 <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
-                <a href="catalog.html" class="btn btn--primary btn--sm">Найти авто</a>
+                <a href="login.html" class="btn btn--primary btn--sm">Войти</a>
             </div>
         </div>
     </header>
@@ -229,8 +233,6 @@
                     <ul class="footer__links">
                         <li><a href="login.html">Вход в личный кабинет</a></li>
                         <li><a href="register.html">Регистрация водителя</a></li>
-                        <li><a href="admin.html">Панель администратора</a></li>
-                        <li><a href="ui-kit.html">UI-кит системы</a></li>
                     </ul>
                 </div>
             </div>
@@ -241,7 +243,7 @@
         </div>
     </footer>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="../assets/js/fleet-data.js"></script>
     <script>
         const allUnits = window.buildMellFleetUnits(true);
@@ -253,20 +255,56 @@
         let currentFilter = 'all';
         let activeZoneId = 'center';
         let leafletMap = null;
+        let currentTileLayer = null;
         const markerByPlate = new Map();
+
+        function createThemeTileLayer() {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const styleName = isLight ? 'rastertiles/voyager' : 'dark_all';
+            const layer = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${styleName}/{z}/{x}/{y}{r}.png`, {
+                subdomains: 'abcd',
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap &copy; CARTO'
+            });
+            layer.on('tileerror', function() {
+                if (leafletMap && !leafletMap._arcgisFallbackActive) {
+                    leafletMap._arcgisFallbackActive = true;
+                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                        maxZoom: 18,
+                        attribution: '&copy; Esri'
+                    }).addTo(leafletMap);
+                }
+            });
+            return layer;
+        }
 
         function initRealCarMap() {
             const container = document.getElementById('carsLeafletMap');
             if (typeof window.L === 'undefined') {
-                container.innerHTML = '<div style="padding:24px; color:var(--text-muted);">Для отображения интерактивной карты подключите интернет. Все 39 машин доступны в списке зон справа.</div>';
+                container.innerHTML = '<div style="padding:24px; color:var(--text-muted);">Не удалось загрузить библиотеку карты. Проверьте подключение к интернету.</div>';
                 return;
             }
 
-            leafletMap = L.map('carsLeafletMap').setView([55.7558, 37.6173], 11);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 18,
-                attribution: '&copy; OpenStreetMap'
-            }).addTo(leafletMap);
+            leafletMap = L.map('carsLeafletMap', {
+                center: [55.7558, 37.6173],
+                zoom: 11,
+                zoomControl: true,
+                dragging: true,
+                scrollWheelZoom: true,
+                doubleClickZoom: true,
+                touchZoom: true
+            });
+
+            currentTileLayer = createThemeTileLayer();
+            currentTileLayer.addTo(leafletMap);
+
+            window.addEventListener('mell-theme-changed', () => {
+                if (!leafletMap) return;
+                if (currentTileLayer) leafletMap.removeLayer(currentTileLayer);
+                leafletMap._arcgisFallbackActive = false;
+                currentTileLayer = createThemeTileLayer();
+                currentTileLayer.addTo(leafletMap);
+            });
 
             allUnits.forEach(car => {
                 const activeB = window.getActiveBookingForPlate(car.plate);
@@ -297,6 +335,8 @@
                 const marker = L.marker([car.lat, car.lng], { icon }).addTo(leafletMap).bindPopup(popupHtml);
                 markerByPlate.set(window.normalizePlate(car.plate), marker);
             });
+
+            setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 150);
         }
 
         function renderMap(flyToActive) {

@@ -15,6 +15,13 @@
                 document.documentElement.style.colorScheme = 'light';
                 document.documentElement.style.backgroundColor = '#f3f5f9';
             }
+            try {
+                var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
+            } catch (e) {
+                document.documentElement.setAttribute('data-role', 'guest');
+            }
         })();
     </script>
     <title>Карточка автомобиля — MELLDRIVE</title>
@@ -124,7 +131,7 @@
         }
         .card-inputs-row {
             display: grid;
-            grid-template-columns: 2fr 1fr 1fr;
+            grid-template-columns: 2.2fr 1fr 0.9fr;
             gap: 8px;
             margin-top: 8px;
         }
@@ -136,6 +143,10 @@
             background: var(--bg-card);
             color: var(--text-main);
             font-size: 0.88rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+        .pay-details-box select {
+            font-family: inherit;
         }
         .sbp-row {
             display: flex;
@@ -248,8 +259,6 @@
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
                     <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link">Кабинет</a></li>
-                    <li><a href="admin.html" class="nav__link">Админка</a></li>
-                    <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
@@ -357,12 +366,13 @@
                     </div>
 
                     <div class="pay-details-box" id="cardPayDetails">
-                        <div style="color:var(--text-muted); font-size:0.82rem;">Карта для списания (МИР / Visa / Mastercard):</div>
+                        <div style="color:var(--text-muted); font-size:0.82rem;">Карта для списания (номер, срок действия <code>xx/xx</code>, CVC):</div>
                         <div class="card-inputs-row">
-                            <input type="text" id="cardNumberInput" maxlength="19" value="2200 7004 8812 4276" placeholder="0000 0000 0000 0000">
-                            <input type="text" id="cardExpInput" maxlength="5" value="09/29" placeholder="ММ/ГГ">
-                            <input type="password" id="cardCvcInput" maxlength="3" value="742" placeholder="CVC">
+                            <input type="text" id="cardNumberInput" inputmode="numeric" maxlength="19" placeholder="xxxx xxxx xxxx xxxx" autocomplete="cc-number">
+                            <input type="text" id="cardExpInput" inputmode="numeric" maxlength="5" placeholder="xx/xx" autocomplete="cc-exp">
+                            <input type="password" id="cardCvcInput" inputmode="numeric" maxlength="3" placeholder="xxx" autocomplete="cc-csc">
                         </div>
+                        <div id="cardExpHint" style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;">Формат срока: месяц 01–12 и год не раньше текущего.</div>
                     </div>
 
                     <div class="pay-details-box hidden" id="sbpPayDetails">
@@ -475,8 +485,6 @@
                     <ul class="footer__links">
                         <li><a href="login.html">Вход в личный кабинет</a></li>
                         <li><a href="register.html">Регистрация водителя</a></li>
-                        <li><a href="admin.html">Панель администратора</a></li>
-                        <li><a href="ui-kit.html">UI-кит системы</a></li>
                     </ul>
                 </div>
             </div>
@@ -523,7 +531,8 @@
                 b.status !== 'Отменена' &&
                 b.driverEmail &&
                 b.driverEmail.toLowerCase() === currentUserEmail &&
-                String(b.carId) === String(car.id)
+                String(b.carId) === String(car.id) &&
+                window.normalizePlate(b.plate) === window.normalizePlate(car.plate)
             );
             return userCarBookings.find(b => !window.hasReviewForBooking(b.id)) || null;
         }
@@ -541,7 +550,8 @@
                 b.status !== 'Отменена' &&
                 b.driverEmail &&
                 b.driverEmail.toLowerCase() === currentUserEmail &&
-                String(b.carId) === String(car.id)
+                String(b.carId) === String(car.id) &&
+                window.normalizePlate(b.plate) === window.normalizePlate(car.plate)
             );
         }
 
@@ -745,6 +755,7 @@
             updateReviewGate();
         });
 
+        // Переключение способа оплаты
         document.querySelectorAll('.pay-pill').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.pay-pill').forEach(b => b.classList.remove('active'));
@@ -756,9 +767,75 @@
             });
         });
 
+        // Маска номера карты xxxx xxxx xxxx xxxx
         document.getElementById('cardNumberInput').addEventListener('input', (e) => {
             const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
             e.target.value = digits.replace(/(.{4})/g, '$1 ').trim();
+        });
+
+        // Скелет срока действия карты xx/xx + живая проверка месяца (01..12) и реальной даты (не просрочена)
+        const cardExpInput = document.getElementById('cardExpInput');
+        const cardExpHint = document.getElementById('cardExpHint');
+
+        function validateCardExpiry(expStr) {
+            const m = String(expStr || '').trim().match(/^(\d{2})\/(\d{2})$/);
+            if (!m) {
+                return { valid: false, message: 'Введите срок действия карты в формате xx/xx (например, 01/27).' };
+            }
+            const month = parseInt(m[1], 10);
+            const yearTwoDigits = parseInt(m[2], 10);
+            if (month < 1 || month > 12) {
+                return { valid: false, message: 'Месяц срока действия карты должен быть от 01 до 12.' };
+            }
+
+            const now = new Date();
+            const curYear = now.getFullYear();
+            const curMonth = now.getMonth() + 1; // 1..12
+            const fullYear = 2000 + yearTwoDigits;
+
+            if (fullYear < curYear || (fullYear === curYear && month < curMonth)) {
+                const padM = String(curMonth).padStart(2, '0');
+                const shortY = String(curYear).slice(-2);
+                return { valid: false, message: `Срок действия карты истёк: укажите дату не раньше ${padM}/${shortY}.` };
+            }
+            if (fullYear > curYear + 15) {
+                return { valid: false, message: `Некорректный год действия карты (максимум ${curYear + 15}).` };
+            }
+            return { valid: true, message: '✓ Срок действия карты корректен' };
+        }
+
+        cardExpInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && cardExpInput.value.endsWith('/')) {
+                e.preventDefault();
+                cardExpInput.value = cardExpInput.value.slice(0, 1);
+            }
+        });
+
+        cardExpInput.addEventListener('input', () => {
+            let digits = cardExpInput.value.replace(/\D/g, '').slice(0, 4);
+            if (digits.length >= 2) {
+                const mm = parseInt(digits.slice(0, 2), 10);
+                if (mm > 12) {
+                    cardExpHint.style.color = 'var(--danger)';
+                    cardExpHint.textContent = 'Ошибка: месяц должен быть от 01 до 12.';
+                }
+                cardExpInput.value = digits.slice(0, 2) + '/' + digits.slice(2);
+            } else {
+                cardExpInput.value = digits;
+            }
+
+            if (cardExpInput.value.length === 5) {
+                const check = validateCardExpiry(cardExpInput.value);
+                cardExpHint.style.color = check.valid ? 'var(--success)' : 'var(--danger)';
+                cardExpHint.textContent = check.message;
+            } else if (cardExpInput.value.length < 2) {
+                cardExpHint.style.color = 'var(--text-muted)';
+                cardExpHint.textContent = 'Формат срока: месяц 01–12 и год не раньше текущего.';
+            }
+        });
+
+        document.getElementById('cardCvcInput').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 3);
         });
 
         function resolvePaymentMethod() {
@@ -769,10 +846,22 @@
                 return `СБП (${bank})`;
             }
             const cardDigits = document.getElementById('cardNumberInput').value.replace(/\D/g, '');
-            const exp = document.getElementById('cardExpInput').value.trim();
+            const exp = cardExpInput.value.trim();
             const cvc = document.getElementById('cardCvcInput').value.replace(/\D/g, '');
-            if (cardDigits.length < 16 || !/^\d{2}\/\d{2}$/.test(exp) || cvc.length < 3) {
-                errEl.textContent = 'Проверьте корректность номера карты (16 цифр), срока действия (ММ/ГГ) и CVC (3 цифры).';
+
+            if (cardDigits.length !== 16) {
+                errEl.textContent = 'Введите корректный 16-значный номер банковской карты.';
+                errEl.classList.remove('hidden');
+                return null;
+            }
+            const expCheck = validateCardExpiry(exp);
+            if (!expCheck.valid) {
+                errEl.textContent = expCheck.message;
+                errEl.classList.remove('hidden');
+                return null;
+            }
+            if (cvc.length !== 3) {
+                errEl.textContent = 'Введите 3-значный CVC-код на обороте карты.';
                 errEl.classList.remove('hidden');
                 return null;
             }
@@ -956,22 +1045,11 @@
             btn.addEventListener('click', () => paintStarPicker(Number(btn.dataset.val)));
         });
 
-        function loadAllReviews() {
-            try {
-                const raw = localStorage.getItem(REVIEWS_KEY);
-                if (raw !== null) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) return parsed;
-                }
-            } catch (e) {}
-            return [];
-        }
-
         function renderReviews() {
-            const visible = window.getCarReviews(car.id);
+            const visible = window.getCarReviews(car.id, car.plate);
             document.getElementById('reviewsCount').textContent = visible.length;
 
-            const stats = window.getCarRatingStats(car.id);
+            const stats = window.getCarRatingStats(car.id, car.plate);
             const avgBadge = document.getElementById('carAvgRating');
             avgBadge.textContent = stats.count ? `★ ${stats.avg.toFixed(1)} (${stats.count})` : '☆ Нет оценок';
 
@@ -1013,7 +1091,7 @@
             }
             errEl.classList.add('hidden');
 
-            const all = loadAllReviews();
+            const all = window.getVerifiedReviewsList();
             all.unshift({
                 id: Date.now(),
                 bookingId: targetReviewBooking.id,

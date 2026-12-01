@@ -16,6 +16,13 @@
                 document.documentElement.style.colorScheme = 'light';
                 document.documentElement.style.backgroundColor = '#f3f5f9';
             }
+            try {
+                var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
+            } catch (e) {
+                document.documentElement.setAttribute('data-role', 'guest');
+            }
         })();
     </script>
     <link rel="stylesheet" href="../assets/css/main.css">
@@ -161,4 +168,5 @@
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
+
 
