@@ -20,7 +20,7 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'vaz-2107',
         name: 'ВАЗ 2107',
         category: 'Эконом',
-        specs: 'МКПП • 1.6 л • Классика',
+        specs: 'МКПП • 1.6 л • Карбюратор / Классика',
         mileage: '89 500 км',
         hp: '75 л.с.',
         year: '2011 г.',
@@ -35,7 +35,7 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'vaz-2114',
         name: 'ВАЗ 2114',
         category: 'Эконом',
-        specs: 'МКПП • 1.6 л • Хэтчбек',
+        specs: 'МКПП • 1.6 л • Бортовой компьютер',
         mileage: '78 400 км',
         hp: '81 л.с.',
         year: '2013 г.',
@@ -140,7 +140,7 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'audi-rs7',
         name: 'Audi RS7',
         category: 'Суприм',
-        specs: 'АКПП Tiptronic • 4.0 V8 Biturbo',
+        specs: 'АКПП Tiptronic • 4.0 V8 Biturbo • Пневмоподвеска',
         mileage: '12 800 км',
         hp: '600 л.с.',
         year: '2023 г.',
@@ -155,7 +155,7 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'bmw-m8',
         name: 'BMW M8',
         category: 'Суприм',
-        specs: 'АКПП M Steptronic • 4.4 V8 TwinTurbo',
+        specs: 'АКПП M Steptronic • 4.4 V8 TwinTurbo • Карбон-пакет',
         mileage: '11 400 км',
         hp: '625 л.с.',
         year: '2023 г.',
@@ -185,7 +185,7 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'mercedes-e63-amg',
         name: 'Mercedes E63 AMG',
         category: 'Суприм',
-        specs: 'AMG Speedshift • 4.0 V8 Biturbo',
+        specs: 'AMG Speedshift • 4.0 V8 Biturbo • Режим Drift',
         mileage: '14 500 км',
         hp: '612 л.с.',
         year: '2022 г.',
@@ -290,16 +290,39 @@ window.renderRuPlate = function(plate, large) {
 
 window.getMellModels = function() {
     const defaultsById = new Map(window.MELLDRIVE_DEFAULT_MODELS.map(d => [d.modelId, d]));
+    const legacySpecsMap = {
+        'МКПП • 1.6 л (98 л.с.) • Кондиционер': 'МКПП • 1.6 л • Кондиционер',
+        'МКПП • Классика • Задний привод': 'МКПП • 1.6 л • Карбюратор / Классика',
+        'МКПП • 1.6 л • Передний привод': 'МКПП • 1.6 л • Бортовой компьютер',
+        'МКПП • 1.6 л • Подогрев сидений': 'МКПП • 1.6 л • Подогрев сидений',
+        'МКПП • 118 л.с. • Спорт-подвеска': 'МКПП • 1.6 л • Спорт-подвеска',
+        'АКПП • 1.6 л • Климат-контроль': 'АКПП • 1.6 MPI • Климат-контроль',
+        'Робот • 1.5 Turbo • Камеры 360°': 'Робот DCT • 1.5 Turbo • Камеры 360°',
+        'Вариатор • 1.5 Turbo • Панорама и CarPlay': 'Вариатор CVT • 1.5 Turbo • Панорама и CarPlay',
+        'Робот • 150 л.с. • Спорт-режим': 'Робот 7DCT • 1.5 Turbo • Спорт-режим',
+        'АКПП • V8 600 л.с. • Quattro': 'АКПП Tiptronic • 4.0 V8 Biturbo • Пневмоподвеска',
+        'АКПП • V8 625 л.с. • M xDrive': 'АКПП M Steptronic • 4.4 V8 TwinTurbo • Карбон-пакет',
+        'PDK • 650 л.с. • 0–100 за 2.7 с': 'PDK 8-ст. • 3.8 Boxer TwinTurbo • 0–100 за 2.7 с',
+        'АКПП • V8 612 л.с. • 4MATIC+': 'AMG Speedshift • 4.0 V8 Biturbo • Режим Drift'
+    };
+
     try {
         const raw = localStorage.getItem(window.MELLDRIVE_MODELS_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length) {
-                return parsed.map(m => {
+                let migrated = false;
+                const result = parsed.map(m => {
                     const def = defaultsById.get(m.modelId) || {};
+                    let cleanSpecs = m.specs || def.specs || '';
+                    if (legacySpecsMap[cleanSpecs]) {
+                        cleanSpecs = legacySpecsMap[cleanSpecs];
+                        migrated = true;
+                    }
                     return {
                         ...def,
                         ...m,
+                        specs: cleanSpecs,
                         mileage: m.mileage || def.mileage || '25 000 км',
                         hp: m.hp || def.hp || '120 л.с.',
                         year: m.year || def.year || '2022 г.',
@@ -307,6 +330,10 @@ window.getMellModels = function() {
                         plates: Array.isArray(m.plates) ? m.plates.map(p => window.normalizePlate(p)) : ['А101МР77']
                     };
                 });
+                if (migrated) {
+                    window.saveMellModels(result);
+                }
+                return result;
             }
         }
     } catch (e) {}
@@ -325,17 +352,29 @@ window.resetMellModels = function() {
 
 window.MELLDRIVE_MODELS = window.getMellModels();
 
-// Всплывающая панель с моделью, характеристиками, пробегом, ЛС, годом и приводом при наведении на карточку
 window.renderCarHoverOverlay = function(m) {
-    const specs = window.escapeHtml(m.specs || '');
     const mileage = window.escapeHtml(m.mileage || '25 000 км');
     const hp = window.escapeHtml(m.hp || '120 л.с.');
     const year = window.escapeHtml(m.year || '2022 г.');
     const drive = window.escapeHtml(m.drive || 'Передний');
 
+    const cleanedParts = String(m.specs || '')
+        .split('•')
+        .map(s => s.replace(/\(\s*\d+\s*л\.с\.\s*\)/gi, '').trim())
+        .filter(part => {
+            if (!part) return false;
+            const low = part.toLowerCase();
+            if (/^\d+\s*л\.с\.?$/i.test(low)) return false;
+            if (/^(передний|задний|полный)(\s+привод)?$/i.test(low)) return false;
+            if (/^(quattro|m\s*xdrive|4matic\+?)$/i.test(low)) return false;
+            return true;
+        });
+
+    const specs = window.escapeHtml(cleanedParts.join(' • '));
+
     return `
         <div class="car-hover-specs" aria-hidden="true">
-            <div class="car-hover-specs__top">${specs}</div>
+            ${specs ? `<div class="car-hover-specs__top">${specs}</div>` : ''}
             <div class="car-hover-specs__row">
                 <span>${mileage}</span>
                 <span>${hp}</span>
@@ -550,5 +589,6 @@ window.finalizeBookingRecord = function(booking, newStatus) {
     booking.status = newStatus;
     return booking;
 };
+
 
 
