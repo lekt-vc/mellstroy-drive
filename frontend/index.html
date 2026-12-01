@@ -207,7 +207,6 @@
                         </a>
                         <div class="car-card__body">
                             <h3 class="car-card__title"><a href="pages/car.html?id=${freeUnit.id}">${safeName}</a></h3>
-                            <div class="car-card__specs">${window.escapeHtml(m.specs)}</div>
                             <div class="plates-row">${platesHtml}</div>
                             <div class="car-card__pricing">
                                 <span class="car-card__price">${Number(m.priceMin)} ₽ / мин • ${Number(m.priceHour).toLocaleString('ru-RU')} ₽ / час</span>
@@ -234,5 +233,6 @@
     <script src="assets/js/theme-session.js"></script>
 </body>
 </html>
+
 
 

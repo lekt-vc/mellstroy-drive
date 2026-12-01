@@ -323,7 +323,7 @@ body.light-theme .car-card {
     position: relative;
     display: block;
     width: 100%;
-    height: 235px;
+    height: 255px;
     overflow: hidden;
     background: var(--bg-elevated);
     cursor: pointer;
@@ -333,65 +333,62 @@ body.light-theme .car-card {
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.38s ease, filter 0.28s ease;
+    transition: transform 0.38s ease;
 }
 .car-card:hover .car-card__img,
 .car-card__img-link:hover .car-card__img {
-    transform: scale(1.07);
-    filter: brightness(0.45);
+    transform: scale(1.05);
 }
 
-/* Всплывающее окно с характеристиками при наведении на карточку */
+/* Нижняя всплывающая строка характеристик у кромки фото, не перекрывающая автомобиль */
 .car-hover-specs {
     position: absolute;
-    inset: 44px 12px 10px 12px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 3;
-    border-radius: 11px;
-    background: rgba(15, 17, 26, 0.92);
-    border: 1.5px solid rgba(234, 179, 8, 0.65);
-    color: #f4f4f8;
-    padding: 12px 14px;
+    padding: 36px 16px 12px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.52) 55%, rgba(0, 0, 0, 0) 100%);
+    color: #ffffff;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 5px;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
-    transition: opacity 0.22s ease, transform 0.22s ease;
+    transform: translateY(6px);
+    transition: opacity 0.24s ease, transform 0.24s ease;
     pointer-events: none;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-}
-:root[data-theme="light"] .car-hover-specs {
-    background: rgba(255, 255, 255, 0.95);
-    color: #111827;
-    border-color: #b45309;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
 }
 .car-card:hover .car-hover-specs,
 .car-card:focus-within .car-hover-specs {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
 }
-.car-hover-specs__title {
-    font-size: 0.92rem;
-    font-weight: 800;
-    color: var(--gold);
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 4px;
-    margin-bottom: 2px;
-}
-.car-hover-specs__grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 12px;
-    font-size: 0.81rem;
-}
-.car-hover-specs__full {
-    grid-column: 1 / -1;
-}
-.car-hover-specs__lbl {
-    color: var(--text-muted);
+.car-hover-specs__top {
+    font-size: 0.82rem;
     font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+.car-hover-specs__top strong {
+    color: #fbbf24;
+    font-weight: 800;
+}
+.car-hover-specs__row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.01em;
 }
 
 .car-card__body { padding: 20px 22px; display: flex; flex-direction: column; flex: 1; gap: 9px; }
@@ -552,3 +549,4 @@ body.light-theme .footer {
     .faq-grid { grid-template-columns: 1fr; }
     .footer__grid { grid-template-columns: 1fr; }
 }
+
