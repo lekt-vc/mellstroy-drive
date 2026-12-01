@@ -3,6 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+        })();
+    </script>
     <title>MELLDRIVE — Каршеринг Москвы и Подмосковья</title>
     <link rel="stylesheet" href="assets/css/main.css">
     <style>
@@ -10,7 +24,7 @@
         .filter-pill {
             padding: 9px 16px;
             border-radius: 999px;
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--btn-border);
             background: var(--bg-card);
             color: var(--text-main);
             cursor: pointer;
@@ -22,6 +36,7 @@
             background: var(--gold-soft);
             color: var(--gold);
         }
+        .plates-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     </style>
 </head>
 <body>
@@ -35,13 +50,14 @@
                     <li><a href="index.html" class="nav__link active">Главная</a></li>
                     <li><a href="pages/catalog.html" class="nav__link">Автопарк (39)</a></li>
                     <li><a href="pages/map.html" class="nav__link">Карта зон</a></li>
+                    <li><a href="#faq" class="nav__link">FAQ</a></li>
                     <li><a href="pages/profile.html" class="nav__link">Кабинет</a></li>
                     <li><a href="pages/admin.html" class="nav__link">Админка</a></li>
                     <li><a href="pages/ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
                 <a href="pages/login.html" class="btn btn--primary btn--sm">Войти</a>
             </div>
         </div>
@@ -54,8 +70,8 @@
                 <h1 class="hero__title">Каршеринг <span class="text-gradient">MELLDRIVE</span>: Эконом, Комфорт и Суприм</h1>
                 <p class="hero__subtitle">От классики ВАЗ 2107 и Приоры до Porsche 911 Turbo S и Audi RS7. <span class="nowrap-phrase">Честные тарифы за минуту, час и сутки.</span></p>
                 <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:22px;">
-                    <a href="pages/catalog.html" class="btn btn--primary btn--large">Все 39 машин парка</a>
-                    <a href="pages/map.html" class="btn btn--outline btn--large">Карта зон и проверка номера</a>
+                    <a href="pages/catalog.html" class="btn btn--primary btn--large">Выбрать автомобиль</a>
+                    <a href="pages/map.html" class="btn btn--outline btn--large">Карта машин и проверка номера</a>
                     <a href="pages/register.html" class="btn btn--outline btn--large">Регистрация</a>
                 </div>
             </div>
@@ -66,9 +82,9 @@
                 <div class="section__header">
                     <div>
                         <h2 class="section__title">Модельный ряд MELLDRIVE (13 моделей по 3 шт.)</h2>
-                        <p class="section__subtitle">Выберите класс автомобиля и перейдите к бронированию</p>
+                        <p class="section__subtitle">Нажмите на фото или кнопку, чтобы выбрать госномер и тариф</p>
                     </div>
-                    <a href="pages/catalog.html" class="btn btn--outline btn--sm">Открыть полный список 39 авто →</a>
+                    <a href="pages/catalog.html" class="btn btn--outline btn--sm">Весь каталог →</a>
                 </div>
 
                 <div class="filter-pills" id="homeCatFilters">
@@ -81,16 +97,82 @@
                 <div class="cars-grid" id="homeCarsGrid"></div>
             </div>
         </section>
+
+        <section class="section" id="faq">
+            <div class="container">
+                <h2 class="section__title">Частые вопросы (FAQ)</h2>
+                <p class="section__subtitle">Ответы на популярные вопросы по регистрации, тарифам, оплате и зонам завершения аренды</p>
+
+                <div class="faq-grid">
+                    <details class="faq-item" open>
+                        <summary>Кто может зарегистрироваться и арендовать автомобиль?</summary>
+                        <p>Аренда доступна водителям от 18 лет с действующим водительским удостоверением категории B (10 цифр серии и номера). Проверка профиля выполняется сразу при регистрации.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Как работает поминутный тариф и расчёт времени?</summary>
+                        <p>Таймер запускается в момент нажатия кнопки «Арендовать поминутно». В личном кабинете в реальном времени отображается время поездки и накапавшая сумма до момента завершения аренды.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Какими способами можно оплатить поездку?</summary>
+                        <p>Доступна мгновенная оплата банковской картой (Visa, Mastercard, МИР) или через Систему быстрых платежей (СБП) по QR-коду любого российского банка без комиссии.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Где можно оставлять машину после поездки?</summary>
+                        <p>Завершать аренду можно на разрешённых городских парковках Москвы внутри МКАД, а также в зонах присутствия в Подмосковье: Королёве, Мытищах, Химках, Одинцово и Видном.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Сколько автомобилей можно взять на один аккаунт?</summary>
+                        <p>Для безопасности сервиса за одним водительским аккаунтом одновременно может быть закреплён только один активный автомобиль. После завершения поездки можно сразу взять следующий.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Как оставить отзыв о конкретном автомобиле?</summary>
+                        <p>Оставить отзыв с оценкой и обязательным комментарием-обоснованием можно после завершения аренды в личном кабинете или на странице автомобиля. На одну поездку принимается один отзыв.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
     </main>
 
     <footer class="footer">
-        <div class="container" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
-            <p style="margin:0;">© 2026 MELLDRIVE (команда MellSquad)</p>
-            <div style="display:flex; gap:20px; flex-wrap:wrap;">
-                <a href="pages/map.html">Карта зон</a>
-                <a href="pages/catalog.html">Автопарк</a>
-                <a href="pages/login.html">Вход</a>
-                <a href="pages/admin.html" style="opacity:0.8;">Для сотрудников</a>
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <a href="index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью. 13 моделей в классах Эконом, Комфорт и Суприм.</p>
+                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
+                    <div>Почта: <strong style="color:var(--text-main);">support@melldrive.ru</strong></div>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <ul class="footer__links">
+                        <li><a href="index.html">Главная</a></li>
+                        <li><a href="pages/catalog.html">Каталог автопарка</a></li>
+                        <li><a href="pages/map.html">Карта автомобилей и зон</a></li>
+                        <li><a href="#faq">Частые вопросы (FAQ)</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Классы и оплата</h4>
+                    <ul class="footer__links">
+                        <li><a href="pages/catalog.html">Эконом — от 6 ₽/мин</a></li>
+                        <li><a href="pages/catalog.html">Комфорт — от 11 ₽/мин</a></li>
+                        <li><a href="pages/catalog.html">Суприм — от 35 ₽/мин</a></li>
+                        <li><span>Оплата картой и через СБП</span></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Аккаунт и сервис</h4>
+                    <ul class="footer__links">
+                        <li><a href="pages/login.html">Вход в личный кабинет</a></li>
+                        <li><a href="pages/register.html">Регистрация водителя</a></li>
+                        <li><a href="pages/admin.html">Панель администратора</a></li>
+                        <li><a href="pages/ui-kit.html">UI-кит системы</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>© 2026 MELLDRIVE • Разработка команды MellSquad</span>
+                <span>Москва и Московская область • 18+ • Водительское удостоверение кат. B</span>
             </div>
         </div>
     </footer>
@@ -98,32 +180,39 @@
     <script src="assets/js/fleet-data.js"></script>
     <script>
         let activeCat = 'all';
-        const allUnits = window.buildMellFleetUnits(false);
 
         function renderHomeModels() {
-            const list = activeCat === 'all'
-                ? window.getMellModels()
-                : window.getMellModels().filter(m => m.category === activeCat);
+            const models = window.getMellModels();
+            const allUnits = window.buildMellFleetUnits(false);
+            const list = activeCat === 'all' ? models : models.filter(m => m.category === activeCat);
 
             const grid = document.getElementById('homeCarsGrid');
             grid.innerHTML = list.map(m => {
-                const firstUnit = allUnits.find(u => u.modelId === m.modelId) || { id: 1 };
-                return `
+                const units = allUnits.filter(u => u.modelId === m.modelId);
+                const freeUnit = units.find(u => !window.getActiveBookingForPlate(u.plate)) || units[0] || { id: 1 };
+                const freeCount = units.filter(u => !window.getActiveBookingForPlate(u.plate)).length;
+                const safeName = window.escapeHtml(m.name);
+                const safeCat = window.escapeHtml(m.category);
+                const platesHtml = (m.plates || []).map(p => window.renderRuPlate(p, false)).join('');
+
+                return 
                     <article class="car-card">
-                        <div class="car-card__badge">${m.category} • в наличии ${m.plates.length} шт.</div>
-                        <img class="car-card__img" src="${m.img}" alt="${m.name}" onerror="window.mellCarPlaceholder(this, '${m.name}', '${m.category}')">
+                        <div class="car-card__badge"> • свободно  из </div>
+                        <a href="pages/car.html?id=" class="car-card__img-link" aria-label="Открыть ">
+                            <img class="car-card__img" src="" alt="" onerror="window.mellCarPlaceholder(this, '', '')">
+                        </a>
                         <div class="car-card__body">
-                            <h3 class="car-card__title">${m.name}</h3>
-                            <div class="car-card__specs">${m.specs}</div>
-                            <div style="font-size:0.8rem; color:var(--text-muted);">Госномера: ${m.plates.join(', ')}</div>
+                            <h3 class="car-card__title"><a href="pages/car.html?id="></a></h3>
+                            <div class="car-card__specs"></div>
+                            <div class="plates-row"></div>
                             <div class="car-card__pricing">
-                                <span class="car-card__price">${m.priceMin} ₽ / мин • ${m.priceHour.toLocaleString('ru-RU')} ₽ / час</span>
-                                <span class="car-card__price-sub">или ${m.priceDay.toLocaleString('ru-RU')} ₽ / день</span>
+                                <span class="car-card__price"> ₽ / мин •  ₽ / час</span>
+                                <span class="car-card__price-sub">или  ₽ / день</span>
                             </div>
-                            <a href="pages/car.html?id=${firstUnit.id}" class="btn btn--primary btn--block" style="margin-top:8px;">Забронировать</a>
+                            <a href="pages/car.html?id=" class="btn btn--primary btn--block" style="margin-top:8px;">Забронировать</a>
                         </div>
                     </article>
-                `;
+                ;
             }).join('');
         }
 
@@ -141,5 +230,3 @@
     <script src="assets/js/theme-session.js"></script>
 </body>
 </html>
-
-

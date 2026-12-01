@@ -3,6 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+        })();
+    </script>
     <title>Автопарк — MELLDRIVE</title>
     <link rel="stylesheet" href="../assets/css/main.css">
     <style>
@@ -21,16 +35,6 @@
             font-size: 0.95rem;
             width: 100%;
         }
-        .status-tag-busy {
-            display: inline-block;
-            margin-left: 6px;
-            padding: 2px 7px;
-            border-radius: 6px;
-            background: rgba(239, 68, 68, 0.18);
-            color: var(--danger);
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
         .car-card__rating {
             font-size: 0.85rem;
             font-weight: 700;
@@ -40,6 +44,7 @@
             color: var(--text-muted);
             font-weight: 600;
         }
+        .plates-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         @media (max-width: 768px) {
             .catalog-toolbar { grid-template-columns: 1fr; }
         }
@@ -52,15 +57,16 @@
             <nav class="nav" id="mainNav">
                 <ul class="nav__list">
                     <li><a href="../index.html" class="nav__link">Главная</a></li>
-                    <li><a href="catalog.html" class="nav__link active">Автопарк</a></li>
+                    <li><a href="catalog.html" class="nav__link active">Автопарк (39)</a></li>
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
+                    <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link">Кабинет</a></li>
                     <li><a href="admin.html" class="nav__link">Админка</a></li>
                     <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
                 <a href="login.html" class="btn btn--primary btn--sm">Войти</a>
             </div>
         </div>
@@ -70,14 +76,14 @@
         <div class="container">
             <div class="section__header">
                 <div>
-                    <h1 class="section__title" id="catalogHeading">Каталог автопарка</h1>
-                    <p class="section__subtitle">Автомобилей в списке: <strong id="carsCount">0</strong> <span id="zoneBadgeText"></span></p>
+                    <h1 class="section__title" id="catalogHeading">Каталог моделей автопарка</h1>
+                    <p class="section__subtitle">Моделей в каталоге: <strong id="carsCount">0</strong> (всего в парке <strong id="unitsCount">39</strong> авто) <span id="zoneBadgeText"></span></p>
                 </div>
                 <a id="allCarsBtn" href="catalog.html" class="btn btn--outline btn--sm hidden">Показать весь парк</a>
             </div>
 
             <div class="catalog-toolbar">
-                <input type="search" id="qInput" placeholder="Поиск по марке, госномеру (можно латиницей) или характеристикам...">
+                <input type="search" id="qInput" placeholder="Поиск по марке, госномеру или характеристикам...">
                 <select id="catFilter">
                     <option value="all">Все классы (Эконом, Комфорт, Суприм)</option>
                     <option value="Эконом">Эконом</option>
@@ -97,27 +103,61 @@
         </div>
     </main>
 
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью. 13 моделей в классах Эконом, Комфорт и Суприм.</p>
+                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <ul class="footer__links">
+                        <li><a href="../index.html">Главная</a></li>
+                        <li><a href="catalog.html">Каталог автопарка</a></li>
+                        <li><a href="map.html">Карта автомобилей и зон</a></li>
+                        <li><a href="../index.html#faq">Частые вопросы (FAQ)</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Классы и оплата</h4>
+                    <ul class="footer__links">
+                        <li><span>Эконом — от 6 ₽/мин</span></li>
+                        <li><span>Комфорт — от 11 ₽/мин</span></li>
+                        <li><span>Суприм — от 35 ₽/мин</span></li>
+                        <li><span>Оплата картой и через СБП</span></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Аккаунт и сервис</h4>
+                    <ul class="footer__links">
+                        <li><a href="login.html">Вход в личный кабинет</a></li>
+                        <li><a href="register.html">Регистрация водителя</a></li>
+                        <li><a href="admin.html">Панель администратора</a></li>
+                        <li><a href="ui-kit.html">UI-кит системы</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>© 2026 MELLDRIVE • Разработка команды MellSquad</span>
+                <span>Москва и Московская область • 18+</span>
+            </div>
+        </div>
+    </footer>
+
     <script src="../assets/js/fleet-data.js"></script>
     <script>
-        const ZONES_KEY = 'melldrive_zones_v1';
-        let cars = window.buildMellFleetUnits(true);
+        const allUnits = window.buildMellFleetUnits(true);
+        const models = window.getMellModels();
 
         const params = new URLSearchParams(window.location.search);
         const zoneParam = params.get('zone');
-        let activeZone = null;
+        const activeZone = zoneParam ? window.MELLDRIVE_ZONE_POINTS.find(z => z.id === zoneParam) : null;
 
-        if (zoneParam) {
-            try {
-                const zones = JSON.parse(localStorage.getItem(ZONES_KEY) || '[]');
-                activeZone = zones.find(z => z.id === zoneParam) || null;
-            } catch (e) {}
-        }
-
-        if (activeZone && Array.isArray(activeZone.cars) && activeZone.cars.length) {
-            const byPlate = new Map(cars.map(c => [c.plate, c]));
-            cars = activeZone.cars.map(zc => byPlate.get(window.normalizePlate(zc.plate)) || zc);
-            document.getElementById('catalogHeading').textContent = `Авто в зоне: ${activeZone.title}`;
-            document.getElementById('zoneBadgeText').textContent = `(${activeZone.badge})`;
+        if (activeZone) {
+            document.getElementById('catalogHeading').textContent = Модели в зоне: ;
+            document.getElementById('zoneBadgeText').textContent = ();
             document.getElementById('allCarsBtn').classList.remove('hidden');
         }
 
@@ -128,63 +168,67 @@
             const cat = document.getElementById('catFilter').value;
             const sort = document.getElementById('sortFilter').value;
 
-            let curEmail = '';
-            try {
-                const s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
-                if (s && s.loggedIn && s.email) curEmail = s.email.toLowerCase();
-            } catch (e) {}
+            let scopedUnits = activeZone ? allUnits.filter(u => u.zoneId === activeZone.id) : allUnits;
+            document.getElementById('unitsCount').textContent = scopedUnits.length;
 
-            let list = cars
-                .filter(c =>
-                    (!cat || cat === 'all' || c.category === cat) &&
-                    (!q || c.name.toLowerCase().includes(q) || c.specs.toLowerCase().includes(q) || window.normalizePlate(c.plate).includes(qPlate))
-                )
-                .map(c => {
-                    const st = window.getModelRatingStats(c.modelId, c.id);
-                    return { ...c, _ratingAvg: st.avg, _ratingCount: st.count };
-                });
+            // Группируем по modelId, чтобы в каталоге не было дублей одной модели по 3 раза
+            let modelCards = models
+                .map(m => {
+                    const units = scopedUnits.filter(u => u.modelId === m.modelId);
+                    if (!units.length) return null;
+                    const st = window.getModelAggregateRatingStats(m.modelId);
+                    return {
+                        ...m,
+                        units,
+                        _ratingAvg: st.avg,
+                        _ratingCount: st.count
+                    };
+                })
+                .filter(Boolean)
+                .filter(m =>
+                    (!cat || cat === 'all' || m.category === cat) &&
+                    (!q || m.name.toLowerCase().includes(q) || m.specs.toLowerCase().includes(q) || m.units.some(u => window.normalizePlate(u.plate).includes(qPlate)))
+                );
 
-            if (sort === 'price-asc') list.sort((a, b) => a.priceMin - b.priceMin);
-            if (sort === 'price-desc') list.sort((a, b) => b.priceMin - a.priceMin);
-            if (sort === 'rating-desc') list.sort((a, b) => (b._ratingAvg - a._ratingAvg) || (b._ratingCount - a._ratingCount) || (a.id - b.id));
-            if (sort === 'rating-asc') list.sort((a, b) => (a._ratingAvg - b._ratingAvg) || (a._ratingCount - b._ratingCount) || (a.id - b.id));
+            if (sort === 'price-asc') modelCards.sort((a, b) => Number(a.priceMin) - Number(b.priceMin));
+            if (sort === 'price-desc') modelCards.sort((a, b) => Number(b.priceMin) - Number(a.priceMin));
+            if (sort === 'rating-desc') modelCards.sort((a, b) => (b._ratingAvg - a._ratingAvg) || (b._ratingCount - a._ratingCount));
+            if (sort === 'rating-asc') modelCards.sort((a, b) => (a._ratingAvg - b._ratingAvg) || (a._ratingCount - b._ratingCount));
 
-            document.getElementById('carsCount').textContent = list.length;
-            document.getElementById('catalogGrid').innerHTML = list.map(car => {
-                const zoneSuffix = activeZone ? `&zone=${encodeURIComponent(activeZone.id)}` : '';
-                const activeB = window.getActiveBookingForPlate(car.plate);
-                const isOwn = Boolean(activeB && curEmail && activeB.driverEmail && activeB.driverEmail.toLowerCase() === curEmail);
-                const busy = Boolean(activeB && !isOwn);
+            document.getElementById('carsCount').textContent = modelCards.length;
+            document.getElementById('catalogGrid').innerHTML = modelCards.map(m => {
+                const freeUnits = m.units.filter(u => !window.getActiveBookingForPlate(u.plate));
+                const targetUnit = freeUnits[0] || m.units[0];
+                const safeName = window.escapeHtml(m.name);
+                const safeCat = window.escapeHtml(m.category);
+                const safeSpecs = window.escapeHtml(m.specs);
+                const imgSrc = window.resolveCarImgPath(m.img, true);
+                const platesHtml = m.units.map(u => window.renderRuPlate(u.plate, false)).join('');
+                const ratingHtml = m._ratingCount > 0
+                    ? <div class="car-card__rating">★  ()</div>
+                    : <div class="car-card__rating car-card__rating--empty">☆ 0.0 (нет оценок)</div>;
 
-                const safeName = window.escapeHtml(car.name);
-                const safeCat = window.escapeHtml(car.category);
-                const safeSpecs = window.escapeHtml(car.specs);
-                const safePlate = window.escapeHtml(car.plate);
-                const ratingHtml = car._ratingCount > 0
-                    ? `<div class="car-card__rating">★ ${car._ratingAvg.toFixed(1)} (${car._ratingCount})</div>`
-                    : `<div class="car-card__rating car-card__rating--empty">☆ 0.0 (нет оценок)</div>`;
-
-                return `
+                return 
                     <article class="car-card">
-                        <div class="car-card__badge">${safeCat} • ${safePlate}</div>
-                        <img class="car-card__img" src="${window.escapeHtml(car.img)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">
+                        <div class="car-card__badge"> • свободно  из </div>
+                        <a href="car.html?id=" class="car-card__img-link" aria-label="Открыть ">
+                            <img class="car-card__img" src="" alt="" onerror="window.mellCarPlaceholder(this, '', '')">
+                        </a>
                         <div class="car-card__body">
-                            <h3 class="car-card__title">
-                                ${safeName} <small style="font-weight:500; color:var(--text-muted); font-size:0.84rem;">(#${car.copyNumber || 1})</small>
-                                ${isOwn ? '<span class="status-tag-busy" style="background:rgba(34,197,94,0.18); color:var(--success);">Ваша аренда</span>' : (busy ? '<span class="status-tag-busy">В аренде</span>' : '')}
-                            </h3>
-                            ${ratingHtml}
-                            <div class="car-card__specs">${safeSpecs}</div>
+                            <h3 class="car-card__title"><a href="car.html?id="></a></h3>
+                            
+                            <div class="car-card__specs"></div>
+                            <div class="plates-row"></div>
                             <div class="car-card__pricing">
-                                <span class="car-card__price">${Number(car.priceMin)} ₽ / мин • ${Number(car.priceHour).toLocaleString('ru-RU')} ₽ / час</span>
-                                <span class="car-card__price-sub">или ${Number(car.priceDay).toLocaleString('ru-RU')} ₽ / день</span>
+                                <span class="car-card__price"> ₽ / мин •  ₽ / час</span>
+                                <span class="car-card__price-sub">или  ₽ / день</span>
                             </div>
-                            <a href="car.html?id=${car.id}${zoneSuffix}" class="btn ${busy ? 'btn--outline' : 'btn--primary'} btn--block" style="margin-top:8px;">
-                                ${isOwn ? 'Управлять вашей арендой' : (busy ? 'Посмотреть (занята)' : 'Забронировать')}
+                            <a href="car.html?id=" class="btn  btn--block" style="margin-top:8px;">
+                                
                             </a>
                         </div>
                     </article>
-                `;
+                ;
             }).join('');
         }
 

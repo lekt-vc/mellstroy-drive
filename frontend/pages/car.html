@@ -3,6 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+        })();
+    </script>
     <title>Карточка автомобиля — MELLDRIVE</title>
     <link rel="stylesheet" href="../assets/css/main.css">
     <style>
@@ -16,14 +30,23 @@
             display: flex;
             flex-direction: column;
         }
-        .car-detail__photo {
+        .car-detail__photo-wrap {
             width: 100%;
+            height: 320px;
             border-radius: var(--radius);
             border: 1.5px solid var(--border);
-            object-fit: cover;
-            height: 320px;
-            display: block;
+            overflow: hidden;
             background: var(--bg-elevated);
+        }
+        .car-detail__photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.38s ease;
+        }
+        .car-detail__photo-wrap:hover .car-detail__photo {
+            transform: scale(1.07);
         }
         .panel-card, .booking-box {
             background: var(--bg-card);
@@ -38,6 +61,12 @@
             flex-direction: column;
         }
         .panel-card > .review-bottom { margin-top: auto; }
+        .car-head-badges {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
         .car-title-row {
             display: flex;
             justify-content: space-between;
@@ -63,7 +92,13 @@
             gap: 10px;
             margin: 12px 0;
         }
-        .tariff-pill {
+        .payment-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0 12px;
+        }
+        .tariff-pill, .pay-pill {
             padding: 10px 8px;
             border-radius: 10px;
             border: 1.5px solid var(--btn-border);
@@ -74,10 +109,39 @@
             font-weight: 700;
             font-size: 0.85rem;
         }
-        .tariff-pill.active {
+        .tariff-pill.active, .pay-pill.active {
             border-color: var(--gold);
             background: var(--gold-soft);
             color: var(--gold);
+        }
+        .pay-details-box {
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-main);
+            margin-bottom: 12px;
+            font-size: 0.88rem;
+        }
+        .card-inputs-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .pay-details-box input, .pay-details-box select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-size: 0.88rem;
+        }
+        .sbp-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
         }
         .minute-info-box {
             margin: 12px 0;
@@ -106,8 +170,8 @@
             background: var(--bg-card);
             color: var(--text-main);
         }
-        .extra-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; font-size: 0.92rem; }
-        .promo-row { display: flex; gap: 8px; margin-top: 12px; }
+        .extra-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; font-size: 0.92rem; }
+        .promo-row { display: flex; gap: 8px; margin-top: 10px; }
         .promo-row input {
             flex: 1;
             padding: 9px 12px;
@@ -121,9 +185,9 @@
             justify-content: space-between;
             align-items: center;
             gap: 12px;
-            padding: 16px 0;
+            padding: 14px 0;
             border-top: 1px solid var(--border);
-            margin-top: 14px;
+            margin-top: 12px;
             font-size: 1.18rem;
             font-weight: 800;
         }
@@ -169,7 +233,7 @@
         }
         @media (max-width: 900px) {
             .car-detail { grid-template-columns: 1fr; }
-            .car-detail__photo { height: 260px; }
+            .car-detail__photo-wrap { height: 260px; }
         }
     </style>
 </head>
@@ -182,13 +246,14 @@
                     <li><a href="../index.html" class="nav__link">Главная</a></li>
                     <li><a href="catalog.html" class="nav__link">Автопарк</a></li>
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
+                    <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link">Кабинет</a></li>
                     <li><a href="admin.html" class="nav__link">Админка</a></li>
                     <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
                 <a href="login.html" class="btn btn--outline btn--sm">Войти</a>
             </div>
         </div>
@@ -198,10 +263,12 @@
         <div class="container">
             <div class="car-detail">
                 <div>
-                    <img id="carPhoto" class="car-detail__photo" src="" alt="Фото автомобиля">
+                    <div class="car-detail__photo-wrap">
+                        <img id="carPhoto" class="car-detail__photo" src="" alt="Фото автомобиля">
+                    </div>
 
                     <div class="panel-card">
-                        <h3 style="margin:0 0 8px;">Отзывы водителей (<span id="reviewsCount">0</span>)</h3>
+                        <h3 style="margin:0 0 8px;">Отзывы об этом автомобиле (<span id="reviewsCount">0</span>)</h3>
                         <div id="reviewsList" style="margin-bottom:16px;"></div>
 
                         <div class="review-bottom">
@@ -215,9 +282,9 @@
                             </div>
 
                             <form class="review-form" id="reviewForm" style="display:none;">
-                                <strong>Оставить отзыв об автомобиле</strong>
+                                <strong>Оставить отзыв по поездке (<span id="reviewBookingBadge"></span>)</strong>
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-                                    <span style="font-size:0.9rem; color:var(--text-muted);">Выберите оценку (кликните по звезде):</span>
+                                    <span style="font-size:0.9rem; color:var(--text-muted);">Оценка:</span>
                                     <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Оценка от 1 до 5">
                                         <button type="button" class="star-btn active" data-val="1">★</button>
                                         <button type="button" class="star-btn active" data-val="2">★</button>
@@ -227,7 +294,8 @@
                                     </div>
                                 </div>
                                 <input type="text" id="revAuthor" required readonly style="opacity:0.85; cursor:default;">
-                                <textarea id="revText" rows="2" required placeholder="Как едет авто, состояние салона, подача..."></textarea>
+                                <textarea id="revText" rows="2" required minlength="5" placeholder="Обоснование оценки (обязательно): состояние авто, салон, динамика..."></textarea>
+                                <p id="revErr" class="hidden" style="color:var(--danger); font-size:0.84rem; margin:0;"></p>
                                 <button type="submit" class="btn btn--outline btn--sm">Опубликовать отзыв</button>
                             </form>
                         </div>
@@ -235,7 +303,10 @@
                 </div>
 
                 <div class="booking-box">
-                    <span class="hero__badge" id="carCategory">Класс • Госномер</span>
+                    <div class="car-head-badges">
+                        <span class="hero__badge" id="carCategory">Класс</span>
+                        <span id="carPlateBadge"></span>
+                    </div>
                     <div class="car-title-row" style="margin-top:10px;">
                         <h1 id="carTitle" style="font-size:1.9rem; margin:0;">Загрузка...</h1>
                         <span class="rating-badge" id="carAvgRating">☆ Нет оценок</span>
@@ -279,11 +350,55 @@
                         <label><input type="checkbox" id="optChild"> Детское кресло / бустер (+250 ₽)</label>
                     </div>
 
+                    <!-- Способ оплаты: банковская карта или СБП -->
+                    <label style="font-size: 0.9rem; color: var(--text-muted);">Способ оплаты:</label>
+                    <div class="payment-options" id="paymentGroup">
+                        <button type="button" class="pay-pill active" data-pay="card">💳 Банковская карта</button>
+                        <button type="button" class="pay-pill" data-pay="sbp">⚡ СБП (по QR / банку)</button>
+                    </div>
+
+                    <div class="pay-details-box" id="cardPayDetails">
+                        <div style="color:var(--text-muted); font-size:0.82rem;">Карта для списания (МИР / Visa / Mastercard):</div>
+                        <div class="card-inputs-row">
+                            <input type="text" id="cardNumberInput" maxlength="19" value="2200 7004 8812 4276" placeholder="0000 0000 0000 0000">
+                            <input type="text" id="cardExpInput" maxlength="5" value="09/29" placeholder="ММ/ГГ">
+                            <input type="password" id="cardCvcInput" maxlength="3" value="742" placeholder="CVC">
+                        </div>
+                    </div>
+
+                    <div class="pay-details-box hidden" id="sbpPayDetails">
+                        <div style="color:var(--text-muted); font-size:0.82rem;">Выберите банк для оплаты через Систему быстрых платежей:</div>
+                        <div class="sbp-row">
+                            <svg width="52" height="52" viewBox="0 0 36 36" fill="none" style="flex-shrink:0; background:#fff; padding:4px; border-radius:8px; border:1px solid #d1d5db;">
+                                <rect x="2" y="2" width="10" height="10" stroke="#111" stroke-width="2.5"/>
+                                <rect x="5" y="5" width="4" height="4" fill="#111"/>
+                                <rect x="24" y="2" width="10" height="10" stroke="#111" stroke-width="2.5"/>
+                                <rect x="27" y="5" width="4" height="4" fill="#111"/>
+                                <rect x="2" y="24" width="10" height="10" stroke="#111" stroke-width="2.5"/>
+                                <rect x="5" y="27" width="4" height="4" fill="#111"/>
+                                <rect x="15" y="4" width="4" height="4" fill="#111"/>
+                                <rect x="15" y="15" width="6" height="6" fill="#111"/>
+                                <rect x="24" y="16" width="4" height="8" fill="#111"/>
+                                <rect x="16" y="26" width="8" height="4" fill="#111"/>
+                            </svg>
+                            <div style="flex:1;">
+                                <select id="sbpBankSelect">
+                                    <option value="Т-Банк">Т-Банк (СБП без комиссии)</option>
+                                    <option value="Сбербанк">Сбербанк (СБП без комиссии)</option>
+                                    <option value="Альфа-Банк">Альфа-Банк (СБП без комиссии)</option>
+                                    <option value="ВТБ">ВТБ (СБП без комиссии)</option>
+                                </select>
+                                <div style="font-size:0.78rem; color:var(--success); margin-top:4px;">✓ Мгновенное подтверждение по СБП</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="promo-row">
                         <input type="text" id="promoInput" placeholder="Промокод (MELL10 или START300)">
                         <button type="button" class="btn btn--outline btn--sm" id="applyPromoBtn">Применить</button>
                     </div>
                     <div id="promoStatus" style="font-size:0.82rem; color:var(--gold); margin-top:6px;"></div>
+                    <p id="payErrorMsg" class="hidden" style="color:var(--danger); font-size:0.86rem; margin:8px 0 0;"></p>
 
                     <div class="total-bar">
                         <span id="totalLabel">Тариф к старту:</span>
@@ -330,6 +445,48 @@
         </div>
     </main>
 
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью.</p>
+                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <ul class="footer__links">
+                        <li><a href="../index.html">Главная</a></li>
+                        <li><a href="catalog.html">Каталог автопарка</a></li>
+                        <li><a href="map.html">Карта автомобилей и зон</a></li>
+                        <li><a href="../index.html#faq">Частые вопросы (FAQ)</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Тарифы</h4>
+                    <ul class="footer__links">
+                        <li><span>Поминутный — расчёт по таймеру</span></li>
+                        <li><span>Почасовой — от 1 до 72 часов</span></li>
+                        <li><span>Суточный — фиксировано 24 часа</span></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Аккаунт и сервис</h4>
+                    <ul class="footer__links">
+                        <li><a href="login.html">Вход в личный кабинет</a></li>
+                        <li><a href="register.html">Регистрация водителя</a></li>
+                        <li><a href="admin.html">Панель администратора</a></li>
+                        <li><a href="ui-kit.html">UI-кит системы</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>© 2026 MELLDRIVE • Разработка команды MellSquad</span>
+                <span>Москва и Московская область • 18+</span>
+            </div>
+        </div>
+    </footer>
+
     <script src="../assets/js/fleet-data.js"></script>
     <script>
         const BOOKINGS_KEY = 'melldrive_bookings_v1';
@@ -353,7 +510,26 @@
             return Boolean(booking && currentUserEmail && booking.driverEmail && booking.driverEmail.toLowerCase() === currentUserEmail);
         }
 
-        function hasUserRentedCurrentCar() {
+        // Возвращает первую неоценённую аренду текущего пользователя для ЭТОГО конкретного авто (car.id)
+        function getUnreviewedBookingForThisCar() {
+            if (!isAccountReady) return null;
+            let list = [];
+            try {
+                list = JSON.parse(localStorage.getItem(BOOKINGS_KEY) || '[]');
+                if (!Array.isArray(list)) list = [];
+            } catch (e) { list = []; }
+
+            const userCarBookings = list.filter(b =>
+                b &&
+                b.status !== 'Отменена' &&
+                b.driverEmail &&
+                b.driverEmail.toLowerCase() === currentUserEmail &&
+                String(b.carId) === String(car.id)
+            );
+            return userCarBookings.find(b => !window.hasReviewForBooking(b.id)) || null;
+        }
+
+        function hasAnyBookingForThisCar() {
             if (!isAccountReady) return false;
             let list = [];
             try {
@@ -366,13 +542,11 @@
                 b.status !== 'Отменена' &&
                 b.driverEmail &&
                 b.driverEmail.toLowerCase() === currentUserEmail &&
-                (
-                    (b.modelId && b.modelId === car.modelId) ||
-                    String(b.carId) === String(car.id) ||
-                    (b.carName && b.carName === car.name)
-                )
+                String(b.carId) === String(car.id)
             );
         }
+
+        let targetReviewBooking = null;
 
         function updateReviewGate() {
             const form = document.getElementById('reviewForm');
@@ -381,27 +555,40 @@
             const gateText = document.getElementById('reviewGateText');
             const gateActions = document.getElementById('reviewGateActions');
             const authorInput = document.getElementById('revAuthor');
+            const bookingBadge = document.getElementById('reviewBookingBadge');
+
+            targetReviewBooking = getUnreviewedBookingForThisCar();
 
             if (!isAccountReady) {
                 form.style.display = 'none';
                 gateBox.style.display = 'block';
                 gateTitle.textContent = 'Отзывы доступны авторизованным водителям';
-                gateText.textContent = 'Войдите в личный кабинет и арендуйте этот автомобиль, чтобы оставить отзыв.';
+                gateText.textContent = 'Войдите в личный кабинет и арендуйте этот экземпляр автомобиля, чтобы оставить отзыв.';
                 gateActions.style.display = 'flex';
                 return;
             }
 
-            if (!hasUserRentedCurrentCar()) {
+            if (!hasAnyBookingForThisCar()) {
                 form.style.display = 'none';
                 gateBox.style.display = 'block';
                 gateTitle.textContent = 'Вы ещё не арендовали этот автомобиль';
-                gateText.textContent = 'Оставить отзыв можно только после оформления аренды данной модели с вашего аккаунта.';
+                gateText.textContent = Оставить отзыв можно только после аренды именно этого экземпляра ( • ).;
+                gateActions.style.display = 'none';
+                return;
+            }
+
+            if (!targetReviewBooking) {
+                form.style.display = 'none';
+                gateBox.style.display = 'block';
+                gateTitle.textContent = 'Отзыв по вашей поездке уже оставлен';
+                gateText.textContent = 'По правилам сервиса на одну аренду можно оставить только один отзыв. Совершите новую поездку, чтобы добавить ещё один отзыв.';
                 gateActions.style.display = 'none';
                 return;
             }
 
             gateBox.style.display = 'none';
             form.style.display = 'grid';
+            bookingBadge.textContent = заказ ;
             authorInput.value = activeSession.name || activeSession.email;
         }
 
@@ -412,7 +599,7 @@
                 if (activeB) {
                     statusLabel = isUsersOwnBooking(activeB) ? ' (Ваша аренда)' : ' (Занята)';
                 }
-                return `<option value="${u.id}" ${String(u.id) === String(car.id) ? 'selected' : ''}>Экземпляр #${u.copyNumber} — ${window.escapeHtml(u.plate)}${statusLabel}</option>`;
+                return <option value="" >Экземпляр # — </option>;
             }).join('');
         }
 
@@ -423,6 +610,7 @@
                 document.getElementById('bookingSuccessMsg').classList.add('hidden');
                 updateHeaderAndAvailability();
                 updateReviewGate();
+                renderReviews();
                 recalc();
             }
         });
@@ -440,6 +628,7 @@
 
         let currentOwnBooking = null;
         let mode = 'minute';
+        let payMode = 'card';
         let tariffLabel = 'Поминутный';
         let currentTotal = 0;
         let activePromo = '';
@@ -448,9 +637,9 @@
             if (!currentOwnBooking) return;
             if (currentOwnBooking.isMinuteTariff) {
                 const live = window.calcLiveMinuteBooking(currentOwnBooking, Date.now());
-                ownRentalText.textContent = `Заказ ${currentOwnBooking.id} • ${car.name} (${car.plate}) • Старт: ${currentOwnBooking.createdAt} • В аренде: ${live.formattedTime} (${live.billedMinutes} мин) • Накапало: ${live.total.toLocaleString('ru-RU')} ₽`;
+                ownRentalText.textContent = Заказ  •  () • Старт:  • В аренде:  ( мин) • Накапало:  ₽;
             } else {
-                ownRentalText.textContent = `Заказ ${currentOwnBooking.id} • ${car.name} (${car.plate}) • ${currentOwnBooking.tariff} (${Number(currentOwnBooking.total).toLocaleString('ru-RU')} ₽). Вы можете управлять арендой в личном кабинете или завершить её прямо здесь.`;
+                ownRentalText.textContent = Заказ  •  () •  ( ₽). Управляйте арендой в личном кабинете или завершите её прямо здесь.;
             }
         }
 
@@ -461,13 +650,14 @@
             photoEl.src = car.img;
             photoEl.alt = car.name;
 
-            document.getElementById('carCategory').textContent = `${car.category} • Госномер ${car.plate}`;
+            document.getElementById('carCategory').textContent = ${car.category} • ;
+            document.getElementById('carPlateBadge').innerHTML = window.renderRuPlate(car.plate, true);
             document.getElementById('carTitle').textContent = car.name;
-            document.getElementById('carSpecs').textContent = car.specs;
-            document.getElementById('rateMinText').textContent = `${Number(car.priceMin)} ₽/мин`;
-            document.getElementById('rateHourText').textContent = `${Number(car.priceHour).toLocaleString('ru-RU')} ₽/час`;
-            document.getElementById('rateDayText').textContent = `${Number(car.priceDay).toLocaleString('ru-RU')} ₽/день`;
-            document.title = `${car.name} (${car.plate}) — Аренда в MELLDRIVE`;
+            document.getElementById('carSpecs').textContent = ${car.specs} • ;
+            document.getElementById('rateMinText').textContent = ${Number(car.priceMin)} ₽/мин;
+            document.getElementById('rateHourText').textContent = ${Number(car.priceHour).toLocaleString('ru-RU')} ₽/час;
+            document.getElementById('rateDayText').textContent = ${Number(car.priceDay).toLocaleString('ru-RU')} ₽/день;
+            document.title = ${car.name} () — Аренда в MELLDRIVE;
 
             renderUnitOptions();
 
@@ -495,29 +685,29 @@
                 ownRentalBox.style.display = 'block';
                 renderOwnRentalSummary();
                 confirmBtn.style.display = 'none';
-                driverBadge.innerHTML = `Водитель: <strong style="color:var(--success);">${window.escapeHtml(activeSession.name || activeSession.email)}</strong>`;
+                driverBadge.innerHTML = Водитель: <strong style="color:var(--success);"></strong>;
             } else if (anotherOwnActive) {
                 authGateBox.style.display = 'none';
                 ownRentalBox.style.display = 'none';
                 busyGateBox.style.display = 'none';
                 userLimitBox.style.display = 'block';
-                userLimitText.textContent = `Сейчас за вами закреплён автомобиль ${anotherOwnActive.carName} (${anotherOwnActive.plate || 'без номера'}), заказ ${anotherOwnActive.id}. Одновременно можно арендовать только одну машину — завершите текущую аренду, чтобы взять другую.`;
+                userLimitText.textContent = Сейчас за вами закреплён автомобиль  (), заказ . Одновременно можно арендовать только одну машину.;
                 confirmBtn.style.display = 'inline-flex';
                 confirmBtn.disabled = true;
                 confirmBtn.style.opacity = '0.5';
                 confirmBtn.textContent = 'Сначала завершите текущую аренду';
-                driverBadge.innerHTML = `Водитель: <strong style="color:var(--success);">${window.escapeHtml(activeSession.name || activeSession.email)}</strong>`;
+                driverBadge.innerHTML = Водитель: <strong style="color:var(--success);"></strong>;
             } else if (activeBooking) {
                 authGateBox.style.display = 'none';
                 ownRentalBox.style.display = 'none';
                 userLimitBox.style.display = 'none';
                 busyGateBox.style.display = 'block';
-                busyGateText.textContent = `Госномер ${car.plate} сейчас занят по заказу ${activeBooking.id}. Выберите другой свободный экземпляр из списка выше.`;
+                busyGateText.textContent = Госномер  сейчас занят по заказу . Выберите другой свободный экземпляр из списка выше.;
                 confirmBtn.style.display = 'inline-flex';
                 confirmBtn.disabled = true;
                 confirmBtn.style.opacity = '0.5';
                 confirmBtn.textContent = 'Экземпляр занят';
-                driverBadge.innerHTML = `Водитель: <strong style="color:var(--success);">${window.escapeHtml(activeSession.name || activeSession.email)}</strong>`;
+                driverBadge.innerHTML = Водитель: <strong style="color:var(--success);"></strong>;
             } else {
                 authGateBox.style.display = 'none';
                 ownRentalBox.style.display = 'none';
@@ -527,7 +717,7 @@
                 confirmBtn.disabled = false;
                 confirmBtn.style.opacity = '1';
                 confirmBtn.textContent = actionBtnLabel;
-                driverBadge.innerHTML = `Водитель: <strong style="color:var(--success);">${window.escapeHtml(activeSession.name || activeSession.email)}</strong>`;
+                driverBadge.innerHTML = Водитель: <strong style="color:var(--success);"></strong>;
             }
         }
 
@@ -546,15 +736,51 @@
             let finalSumText = '';
             if (target) {
                 window.finalizeBookingRecord(target, 'Завершена');
-                finalSumText = ` Итого к оплате: ${Number(target.total).toLocaleString('ru-RU')} ₽.`;
+                finalSumText =  Итого списано ():  ₽.;
                 localStorage.setItem(BOOKINGS_KEY, JSON.stringify(list));
             }
             const msg = document.getElementById('bookingSuccessMsg');
-            msg.textContent = `Аренда заказа ${finishingId} завершена.${finalSumText} Автомобиль ${car.plate} снова свободен.`;
+            msg.innerHTML = Аренда заказа  завершена. Теперь вы можете оставить отзыв ниже или <a href="profile.html" style="color:var(--gold); text-decoration:underline;">перейти в кабинет</a>.;
             msg.classList.remove('hidden');
             updateHeaderAndAvailability();
             updateReviewGate();
         });
+
+        // Переключение способа оплаты (Карта / СБП)
+        document.querySelectorAll('.pay-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.pay-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                payMode = btn.dataset.pay;
+                document.getElementById('cardPayDetails').classList.toggle('hidden', payMode !== 'card');
+                document.getElementById('sbpPayDetails').classList.toggle('hidden', payMode !== 'sbp');
+                document.getElementById('payErrorMsg').classList.add('hidden');
+            });
+        });
+
+        document.getElementById('cardNumberInput').addEventListener('input', (e) => {
+            const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+            e.target.value = digits.replace(/(.{4})/g, ' ').trim();
+        });
+
+        function resolvePaymentMethod() {
+            const errEl = document.getElementById('payErrorMsg');
+            if (payMode === 'sbp') {
+                errEl.classList.add('hidden');
+                const bank = document.getElementById('sbpBankSelect').value || 'Т-Банк';
+                return СБП ();
+            }
+            const cardDigits = document.getElementById('cardNumberInput').value.replace(/\D/g, '');
+            const exp = document.getElementById('cardExpInput').value.trim();
+            const cvc = document.getElementById('cardCvcInput').value.replace(/\D/g, '');
+            if (cardDigits.length < 16 || !/^\d{2}\/\d{2}$/.test(exp) || cvc.length < 3) {
+                errEl.textContent = 'Проверьте корректность номера карты (16 цифр), срока действия (ММ/ГГ) и CVC (3 цифры).';
+                errEl.classList.remove('hidden');
+                return null;
+            }
+            errEl.classList.add('hidden');
+            return Карта •••• ;
+        }
 
         function getHoursCount() {
             const raw = document.getElementById('hoursCountInput').value;
@@ -574,7 +800,7 @@
             const hours = getHoursCount();
             const hourPrice = Number(car.priceHour);
             const extras = getExtrasCost();
-            document.getElementById('hourlyRateHint').textContent = `Тариф: ${hourPrice.toLocaleString('ru-RU')} ₽/час × ${hours} ч = ${(hourPrice * hours).toLocaleString('ru-RU')} ₽`;
+            document.getElementById('hourlyRateHint').textContent = Тариф:  ₽/час ×  ч =  ₽;
 
             const totalLabel = document.getElementById('totalLabel');
             const totalPriceEl = document.getElementById('totalPrice');
@@ -586,9 +812,9 @@
                 currentTotal = Math.round(firstMinTotal);
 
                 totalLabel.textContent = 'Поминутный расчёт:';
-                const extraNote = extras > 0 ? ` + ${extras} ₽ опции` : '';
-                const promoNote = activePromo ? ` (${activePromo})` : '';
-                totalPriceEl.textContent = `${Number(car.priceMin)} ₽/мин${extraNote}${promoNote}`;
+                const extraNote = extras > 0 ?  +  ₽ опции : '';
+                const promoNote = activePromo ?  () : '';
+                totalPriceEl.textContent = ${Number(car.priceMin)} ₽/мин;
             } else {
                 let base = mode === 'hours' ? (hourPrice * hours) : Number(car.priceDay);
                 base += extras;
@@ -597,7 +823,7 @@
                 currentTotal = Math.round(base);
 
                 totalLabel.textContent = 'Итого к оплате:';
-                totalPriceEl.textContent = `${currentTotal.toLocaleString('ru-RU')} ₽`;
+                totalPriceEl.textContent = ${currentTotal.toLocaleString('ru-RU')} ₽;
             }
 
             if (isAccountReady && !currentOwnBooking && !window.getUserActiveBooking(currentUserEmail) && !window.getActiveBookingForPlate(car.plate)) {
@@ -615,7 +841,7 @@
                 if (mode === 'hours') {
                     hoursPicker.classList.add('open');
                     minuteInfoBox.style.display = 'none';
-                    tariffLabel = `Аренда на ${getHoursCount()} ч`;
+                    tariffLabel = Аренда на  ч;
                 } else if (mode === 'minute') {
                     hoursPicker.classList.remove('open');
                     minuteInfoBox.style.display = 'block';
@@ -631,9 +857,7 @@
 
         const hoursInput = document.getElementById('hoursCountInput');
         hoursInput.addEventListener('keydown', (e) => {
-            if (['e', 'E', '+', '-', '.', ','].includes(e.key)) {
-                e.preventDefault();
-            }
+            if (['e', 'E', '+', '-', '.', ','].includes(e.key)) e.preventDefault();
         });
         hoursInput.addEventListener('input', () => {
             const digits = hoursInput.value.replace(/\D/g, '');
@@ -645,12 +869,12 @@
             } else {
                 hoursInput.value = '';
             }
-            if (mode === 'hours') tariffLabel = `Аренда на ${getHoursCount()} ч`;
+            if (mode === 'hours') tariffLabel = Аренда на  ч;
             recalc();
         });
         hoursInput.addEventListener('blur', () => {
             hoursInput.value = String(getHoursCount());
-            if (mode === 'hours') tariffLabel = `Аренда на ${getHoursCount()} ч`;
+            if (mode === 'hours') tariffLabel = Аренда на  ч;
             recalc();
         });
 
@@ -676,13 +900,16 @@
                 updateHeaderAndAvailability();
                 return;
             }
+            const paymentMethod = resolvePaymentMethod();
+            if (!paymentMethod) return;
+
             const nowMs = Date.now();
             const code = 'MD-' + Math.floor(100000 + Math.random() * 900000);
             const options = [];
-            if (mode === 'hours') options.push(`${getHoursCount()} ч`);
+            if (mode === 'hours') options.push(${getHoursCount()} ч);
             if (document.getElementById('optCasco').checked) options.push('КАСКО');
             if (document.getElementById('optChild').checked) options.push('Детское кресло');
-            if (activePromo) options.push(`Промокод ${activePromo}`);
+            if (activePromo) options.push(Промокод );
 
             const isMinMode = mode === 'minute';
             const booking = {
@@ -692,11 +919,12 @@
                 plate: car.plate,
                 carName: car.name,
                 category: car.category,
-                tariff: isMinMode ? `Поминутный (${Number(car.priceMin)} ₽/мин)` : tariffLabel,
+                tariff: isMinMode ? Поминутный ( ₽/мин) : tariffLabel,
                 isMinuteTariff: isMinMode,
                 priceMin: Number(car.priceMin),
                 extrasCost: getExtrasCost(),
                 promoCode: activePromo,
+                paymentMethod: paymentMethod,
                 startedAtMs: nowMs,
                 endedAtMs: null,
                 options: options.length ? options.join(', ') : 'Без доп. опций',
@@ -719,6 +947,7 @@
             updateReviewGate();
         });
 
+        // Кликабельные звёзды и отзывы строго по текущему car.id
         let selectedStars = 5;
         function paintStarPicker(val) {
             selectedStars = val;
@@ -730,7 +959,7 @@
             btn.addEventListener('click', () => paintStarPicker(Number(btn.dataset.val)));
         });
 
-        function loadReviews() {
+        function loadAllReviews() {
             try {
                 const raw = localStorage.getItem(REVIEWS_KEY);
                 if (raw !== null) {
@@ -742,49 +971,57 @@
         }
 
         function renderReviews() {
-            const all = loadReviews();
-            const visible = all.filter(r => (r.modelId === car.modelId || String(r.carId) === String(car.id)) && r.status === 'Опубликован');
+            const visible = window.getCarReviews(car.id);
             document.getElementById('reviewsCount').textContent = visible.length;
 
-            const stats = window.getModelRatingStats(car.modelId, car.id);
+            const stats = window.getCarRatingStats(car.id);
             const avgBadge = document.getElementById('carAvgRating');
-            avgBadge.textContent = stats.count ? `★ ${stats.avg.toFixed(1)} (${stats.count})` : '☆ Нет оценок';
+            avgBadge.textContent = stats.count ? ★  () : '☆ Нет оценок';
 
             const box = document.getElementById('reviewsList');
             if (!visible.length) {
-                box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Опубликованных отзывов пока нет.</p>';
+                box.innerHTML = <p style="color:var(--text-muted); font-size:0.9rem;">Для автомобиля  () отзывов пока нет.</p>;
                 return;
             }
             box.innerHTML = visible.map(r => {
                 const cnt = Math.min(5, Math.max(1, Number(r.rating) || 5));
                 const stars = '★'.repeat(cnt) + '☆'.repeat(5 - cnt);
-                return `
+                return 
                     <div class="review-item">
                         <div style="display:flex; justify-content:space-between; gap:8px;">
-                            <strong>${window.escapeHtml(r.author)}</strong>
-                            <span style="color:#f59e0b;">${stars}</span>
+                            <strong></strong>
+                            <span style="color:#f59e0b;"></span>
                         </div>
-                        <p style="margin:6px 0 0; font-size:0.92rem;">${window.escapeHtml(r.text)}</p>
-                        <small style="color:var(--text-muted);">${window.escapeHtml(r.date)}</small>
+                        <p style="margin:6px 0 0; font-size:0.92rem;"></p>
+                        <small style="color:var(--text-muted);"></small>
                     </div>
-                `;
+                ;
             }).join('');
         }
 
         document.getElementById('reviewForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            if (!isAccountReady || !hasUserRentedCurrentCar()) {
+            const errEl = document.getElementById('revErr');
+            targetReviewBooking = getUnreviewedBookingForThisCar();
+            if (!isAccountReady || !targetReviewBooking) {
                 updateReviewGate();
                 return;
             }
             const author = (activeSession.name || activeSession.email).trim();
             const text = document.getElementById('revText').value.trim();
-            if (!author || !text) return;
+            if (text.length < 5) {
+                errEl.textContent = 'Напишите обязательное обоснование отзыва (минимум 5 символов).';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
 
-            const all = loadReviews();
+            const all = loadAllReviews();
             all.unshift({
                 id: Date.now(),
+                bookingId: targetReviewBooking.id,
                 carId: car.id,
+                plate: car.plate,
                 modelId: car.modelId,
                 author,
                 authorEmail: activeSession.email,
@@ -796,6 +1033,7 @@
             localStorage.setItem(REVIEWS_KEY, JSON.stringify(all));
             document.getElementById('revText').value = '';
             paintStarPicker(5);
+            updateReviewGate();
             renderReviews();
         });
 

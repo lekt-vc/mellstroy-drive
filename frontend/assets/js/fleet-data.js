@@ -44,7 +44,7 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         priceHour: 500,
         priceDay: 10000,
         img: 'assets/img/cars/granta-sport.jpg',
-        plates: ['Т301СП77', 'У302СП190', 'Х303СП777']
+        plates: ['Т301СТ77', 'У302СТ190', 'Х303СТ777']
     },
 
     // Комфорт
@@ -151,6 +151,64 @@ window.MELLDRIVE_DEFAULT_MODELS = [
     }
 ];
 
+window.MELLDRIVE_ZONE_POINTS = [
+    { id: 'center', region: 'moscow', lat: 55.7558, lng: 37.6173, zoom: 12, badge: 'Москва • Зелёная зона', title: 'Центр и ТТК', parking: 'Бесплатно на городских парковках в пределах МКАД', desc: 'Высокая плотность авто Эконом, Комфорт и Суприм. Подача за 5–8 минут.', spots: [
+        { lat: 55.7580, lng: 37.6190, addr: 'Тверская ул., 7' },
+        { lat: 55.7512, lng: 37.6285, addr: 'ул. Варварка, 14' },
+        { lat: 55.7645, lng: 37.6052, addr: 'Пушкинская пл., 2' },
+        { lat: 55.7448, lng: 37.6015, addr: 'Пречистенская наб., 17' },
+        { lat: 55.7535, lng: 37.6510, addr: 'Таганская пл., 86' }
+    ]},
+    { id: 'north', region: 'moscow', lat: 55.8290, lng: 37.6330, zoom: 13, badge: 'Москва • САО / СВАО', title: 'Север и ВДНХ', parking: 'Разрешено в зелёной зоне Москвы', desc: 'Удобный выезд на проспект Мира, Дмитровское и Ярославское шоссе.', spots: [
+        { lat: 55.8263, lng: 37.6377, addr: 'пр-т Мира, 119 (ВДНХ)' },
+        { lat: 55.8395, lng: 37.6540, addr: 'ул. Бажова, 18' },
+        { lat: 55.8180, lng: 37.6115, addr: 'ул. Академика Королёва, 12' },
+        { lat: 55.8462, lng: 37.6388, addr: 'Сельскохозяйственная ул., 16' },
+        { lat: 55.8125, lng: 37.6420, addr: 'пр-т Мира, 95' }
+    ]},
+    { id: 'city', region: 'moscow', lat: 55.7495, lng: 37.5371, zoom: 13, badge: 'Москва • ЗАО', title: 'Москва-Сити и Кутузовский', parking: 'Спецзоны и городские парковки', desc: 'Модели Суприм и Комфорт для деловых и скоростных поездок по западу Москвы.', spots: [
+        { lat: 55.7495, lng: 37.5371, addr: 'Пресненская наб., 8с1' },
+        { lat: 55.7418, lng: 37.5315, addr: 'Кутузовский пр-т, 32' },
+        { lat: 55.7560, lng: 37.5540, addr: 'Краснопресненская наб., 14' },
+        { lat: 55.7365, lng: 37.5150, addr: 'ул. Барклая, 6' },
+        { lat: 55.7520, lng: 37.5230, addr: 'Шмитовский пр-д, 39' }
+    ]},
+    { id: 'korolev', region: 'mo', lat: 55.9209, lng: 37.8545, zoom: 13, badge: 'Подмосковье • Северо-Восток', title: 'Королёв', parking: 'Разрешено в границах зоны МО', desc: 'Работа по Ярославскому направлению с быстрым выездом на МКАД.', spots: [
+        { lat: 55.9225, lng: 37.8540, addr: 'пр-т Королёва, 5Д' },
+        { lat: 55.9158, lng: 37.8265, addr: 'Пионерская ул., 15' },
+        { lat: 55.9280, lng: 37.8690, addr: 'пр-т Космонавтов, 27Б' },
+        { lat: 55.9120, lng: 37.8480, addr: 'ул. Исаева, 7' },
+        { lat: 55.9315, lng: 37.8390, addr: 'ул. Горького, 12' }
+    ]},
+    { id: 'mytishchi', region: 'mo', lat: 55.9105, lng: 37.7364, zoom: 13, badge: 'Подмосковье • Северо-Восток', title: 'Мытищи', parking: 'Разрешено в границах зоны МО', desc: 'Зона обслуживания у ж/д и выезда на Осташковское и Ярославское шоссе.', spots: [
+        { lat: 55.9142, lng: 37.7610, addr: 'Шараповский пр-д, вл2' },
+        { lat: 55.9085, lng: 37.7345, addr: 'Новомытищинский пр-т, 41' },
+        { lat: 55.9210, lng: 37.7490, addr: 'Олимпийский пр-т, 10' },
+        { lat: 55.8995, lng: 37.7215, addr: 'ул. Сукромка, 7' },
+        { lat: 55.9165, lng: 37.7220, addr: 'ул. Мира, 30' }
+    ]},
+    { id: 'khimki', region: 'mo', lat: 55.8970, lng: 37.4297, zoom: 13, badge: 'Подмосковье • Северо-Запад', title: 'Химки', parking: 'Разрешено в границах зоны МО', desc: 'Ленинградское направление и подъезд к северному кластеру области.', spots: [
+        { lat: 55.8935, lng: 37.4455, addr: 'Ленинградское ш., вл5' },
+        { lat: 55.9012, lng: 37.4240, addr: 'Юбилейный пр-т, 36' },
+        { lat: 55.8875, lng: 37.4320, addr: 'ул. Маяковского, 13' },
+        { lat: 55.9080, lng: 37.4110, addr: 'Молодёжная ул., 50' },
+        { lat: 55.8950, lng: 37.4560, addr: 'ул. Гоголя, 9' }
+    ]},
+    { id: 'odintsovo', region: 'mo', lat: 55.6789, lng: 37.2639, zoom: 13, badge: 'Подмосковье • Запад', title: 'Одинцово', parking: 'Разрешено в границах зоны МО', desc: 'Западное направление: Можайское и Минское шоссе, выезд на МКАД.', spots: [
+        { lat: 55.6730, lng: 37.2810, addr: 'Можайское ш., 71' },
+        { lat: 55.6825, lng: 37.2620, addr: 'ул. Маршала Жукова, 28' },
+        { lat: 55.6775, lng: 37.2485, addr: 'ул. Говорова, 163' },
+        { lat: 55.6890, lng: 37.2740, addr: 'бул. Любы Новосёловой, 18' },
+        { lat: 55.6695, lng: 37.2650, addr: 'Вокзальная ул., 4' }
+    ]},
+    { id: 'vidnoe', region: 'mo', lat: 55.5535, lng: 37.7016, zoom: 13, badge: 'Подмосковье • Юг', title: 'Видное', parking: 'Разрешено в границах зоны МО', desc: 'Южное направление с удобным выездом на МКАД и трассу М-4.', spots: [
+        { lat: 55.5555, lng: 37.7080, addr: 'Советский пр-д, 4' },
+        { lat: 55.5480, lng: 37.6940, addr: 'Олимпийская ул., 6' },
+        { lat: 55.5605, lng: 37.7160, addr: 'Берёзовая ул., 9' },
+        { lat: 55.5440, lng: 37.7115, addr: 'Завидная ул., 12' }
+    ]}
+];
+
 window.escapeHtml = function(val) {
     return String(val == null ? '' : val)
         .replace(/&/g, '&amp;')
@@ -163,13 +221,24 @@ window.escapeHtml = function(val) {
 window.normalizePlate = function(plate) {
     const map = {
         A: 'А', B: 'В', E: 'Е', K: 'К', M: 'М', H: 'Н',
-        O: 'О', P: 'Р', C: 'С', T: 'Т', Y: 'У', X: 'Х'
+        O: 'О', P: 'Р', C: 'С', T: 'Т', Y: 'У', X: 'Х',
+        'П': 'Т'
     };
     return String(plate || '')
         .trim()
         .toUpperCase()
         .replace(/[\s\-]+/g, '')
-        .replace(/[ABEKMHOPCTYX]/g, ch => map[ch] || ch);
+        .replace(/[ABEKMHOPCTYXП]/g, ch => map[ch] || ch);
+};
+
+window.renderRuPlate = function(plate, large) {
+    const clean = window.normalizePlate(plate || 'А101МР77');
+    const m = clean.match(/^([АВЕКМНОРСТУХ])(\d{3})([АВЕКМНОРСТУХ]{2})(\d{2,3})$/);
+    const cls = large ? 'ru-plate ru-plate--lg' : 'ru-plate';
+    if (!m) {
+        return `<span class="${cls}"><span class="ru-plate__main">${window.escapeHtml(clean)}</span></span>`;
+    }
+    return `<span class="${cls}" title="Госномер ${window.escapeHtml(clean)}"><span class="ru-plate__main">${m[1]} <b>${m[2]}</b> ${m[3]}</span><span class="ru-plate__reg"><span>${m[4]}</span><span class="ru-plate__rus-row">RUS<span class="ru-plate__flag"></span></span></span></span>`;
 };
 
 window.getMellModels = function() {
@@ -177,7 +246,12 @@ window.getMellModels = function() {
         const raw = localStorage.getItem(window.MELLDRIVE_MODELS_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length) return parsed;
+            if (Array.isArray(parsed) && parsed.length) {
+                return parsed.map(m => ({
+                    ...m,
+                    plates: Array.isArray(m.plates) ? m.plates.map(p => window.normalizePlate(p)) : ['А101МР77']
+                }));
+            }
         }
     } catch (e) {}
     return window.MELLDRIVE_DEFAULT_MODELS.map(m => ({ ...m, plates: [...m.plates] }));
@@ -204,11 +278,18 @@ window.resolveCarImgPath = function(src, isSubPage) {
 
 window.buildMellFleetUnits = function(isSubPage) {
     const models = window.getMellModels();
+    const zones = window.MELLDRIVE_ZONE_POINTS;
     const units = [];
     let idCounter = 1;
+
     models.forEach(m => {
-        const plates = Array.isArray(m.plates) && m.plates.length ? m.plates : ['М001МД77'];
+        const plates = Array.isArray(m.plates) && m.plates.length ? m.plates : ['А101МР77'];
         plates.forEach((plate, copyIdx) => {
+            const idxZero = idCounter - 1;
+            const zone = zones[idxZero % zones.length];
+            const spotIdx = Math.floor(idxZero / zones.length) % zone.spots.length;
+            const spot = zone.spots[spotIdx];
+
             units.push({
                 id: idCounter++,
                 modelId: m.modelId,
@@ -220,7 +301,13 @@ window.buildMellFleetUnits = function(isSubPage) {
                 priceMin: Number(m.priceMin),
                 priceHour: Number(m.priceHour),
                 priceDay: Number(m.priceDay),
-                img: window.resolveCarImgPath(m.img, isSubPage)
+                img: window.resolveCarImgPath(m.img, isSubPage),
+                zoneId: zone.id,
+                zoneTitle: zone.title,
+                zoneBadge: zone.badge,
+                address: spot.addr,
+                lat: spot.lat,
+                lng: spot.lng
             });
         });
     });
@@ -236,6 +323,66 @@ window.getActiveBookingForPlate = function(plate) {
         return list.find(b => b && b.status === 'Активна' && window.normalizePlate(b.plate) === target) || null;
     } catch (e) {
         return null;
+    }
+};
+
+window.getUserActiveBooking = function(email) {
+    const target = String(email || '').trim().toLowerCase();
+    if (!target) return null;
+    try {
+        const list = JSON.parse(localStorage.getItem('melldrive_bookings_v1') || '[]');
+        if (!Array.isArray(list)) return null;
+        return list.find(b => b && b.status === 'Активна' && b.driverEmail && b.driverEmail.toLowerCase() === target) || null;
+    } catch (e) {
+        return null;
+    }
+};
+
+// Отзывы строго по конкретной машине (carId) и 1 отзыв = 1 аренда (bookingId)
+window.getCarReviews = function(carId) {
+    try {
+        const raw = localStorage.getItem('melldrive_reviews_v1');
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(r => r && r.status === 'Опубликован' && String(r.carId) === String(carId));
+    } catch (e) {
+        return [];
+    }
+};
+
+window.getCarRatingStats = function(carId) {
+    const matched = window.getCarReviews(carId);
+    if (!matched.length) return { count: 0, avg: 0 };
+    const sum = matched.reduce((acc, item) => acc + Math.min(5, Math.max(1, Number(item.rating) || 5)), 0);
+    return { count: matched.length, avg: Number((sum / matched.length).toFixed(1)) };
+};
+
+window.getModelAggregateRatingStats = function(modelId) {
+    const units = window.buildMellFleetUnits(false).filter(u => u.modelId === modelId);
+    const unitIds = new Set(units.map(u => String(u.id)));
+    try {
+        const raw = localStorage.getItem('melldrive_reviews_v1');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return { count: 0, avg: 0 };
+        const matched = parsed.filter(r => r && r.status === 'Опубликован' && unitIds.has(String(r.carId)));
+        if (!matched.length) return { count: 0, avg: 0 };
+        const sum = matched.reduce((acc, item) => acc + Math.min(5, Math.max(1, Number(item.rating) || 5)), 0);
+        return { count: matched.length, avg: Number((sum / matched.length).toFixed(1)) };
+    } catch (e) {
+        return { count: 0, avg: 0 };
+    }
+};
+
+window.hasReviewForBooking = function(bookingId) {
+    if (!bookingId) return false;
+    try {
+        const raw = localStorage.getItem('melldrive_reviews_v1');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return false;
+        return parsed.some(r => r && String(r.bookingId) === String(bookingId));
+    } catch (e) {
+        return false;
     }
 };
 
@@ -259,35 +406,6 @@ window.mellCarPlaceholder = function(imgEl, title, category) {
     imgEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
 
-/* MELLDRIVE_RATING_HELPER_START */
-window.getModelRatingStats = function(modelId, carId) {
-    let reviews = [];
-    try {
-        const raw = localStorage.getItem('melldrive_reviews_v1');
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) reviews = parsed;
-        }
-    } catch (e) {}
-
-    const matched = reviews.filter(r =>
-        r &&
-        r.status === 'Опубликован' &&
-        ((modelId && r.modelId === modelId) || (carId != null && String(r.carId) === String(carId)))
-    );
-
-    if (!matched.length) {
-        return { count: 0, avg: 0 };
-    }
-    const sum = matched.reduce((acc, item) => acc + Math.min(5, Math.max(1, Number(item.rating) || 5)), 0);
-    return {
-        count: matched.length,
-        avg: Number((sum / matched.length).toFixed(1))
-    };
-};
-/* MELLDRIVE_RATING_HELPER_END */
-
-/* MELLDRIVE_MINUTE_BILLING_START */
 window.formatDurationHms = function(totalSeconds) {
     const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
     const h = Math.floor(sec / 3600);
@@ -350,18 +468,3 @@ window.finalizeBookingRecord = function(booking, newStatus) {
     booking.status = newStatus;
     return booking;
 };
-/* MELLDRIVE_MINUTE_BILLING_END */
-
-/* MELLDRIVE_ONE_CAR_LIMIT_START */
-window.getUserActiveBooking = function(email) {
-    const target = String(email || '').trim().toLowerCase();
-    if (!target) return null;
-    try {
-        const list = JSON.parse(localStorage.getItem('melldrive_bookings_v1') || '[]');
-        if (!Array.isArray(list)) return null;
-        return list.find(b => b && b.status === 'Активна' && b.driverEmail && b.driverEmail.toLowerCase() === target) || null;
-    } catch (e) {
-        return null;
-    }
-};
-/* MELLDRIVE_ONE_CAR_LIMIT_END */

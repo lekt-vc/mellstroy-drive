@@ -7,6 +7,10 @@
     const ACCOUNT_COOKIE = 'melldrive_account_cookie';
     const DB_KEY = 'melldrive_accounts_db_v1';
 
+    // SVG-иконки без солнца: лампа/контраст для перехода в светлую тему, полумесяц для тёмной
+    const ICON_TO_LIGHT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>';
+    const ICON_TO_DARK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
     function setCookie(name, value, days) {
         const maxAge = days > 0 ? `; max-age=${days * 86400}` : '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT';
         document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/${maxAge}; SameSite=Lax`;
@@ -24,18 +28,6 @@
         return null;
     }
 
-    // Чистим устаревший демо-аккаунт, если остался в localStorage
-    try {
-        const rawDb = localStorage.getItem(DB_KEY);
-        if (rawDb) {
-            const parsedDb = JSON.parse(rawDb);
-            if (Array.isArray(parsedDb)) {
-                const cleaned = parsedDb.filter(a => a && a.email && a.email.toLowerCase() !== 'demo@melldrive.ru');
-                if (cleaned.length !== parsedDb.length) localStorage.setItem(DB_KEY, JSON.stringify(cleaned));
-            }
-        }
-    } catch (e) {}
-
     function getSavedTheme() {
         const fromLs = localStorage.getItem(THEME_KEY);
         if (fromLs === 'light' || fromLs === 'dark') return fromLs;
@@ -48,28 +40,32 @@
         const isLight = mode === 'light';
         document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
         document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
+        document.documentElement.style.backgroundColor = isLight ? '#f3f5f9' : '#09090d';
         if (document.body) {
             document.body.classList.toggle('light-theme', isLight);
         }
         localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark');
         setCookie(THEME_KEY, isLight ? 'light' : 'dark', 30);
         document.querySelectorAll('.theme-toggle, #themeToggle').forEach(btn => {
-            btn.textContent = isLight ? '☀️' : '🌙';
+            btn.innerHTML = isLight ? ICON_TO_DARK : ICON_TO_LIGHT;
             btn.setAttribute('aria-label', isLight ? 'Включить тёмную тему' : 'Включить светлую тему');
             btn.title = isLight ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
         });
     }
 
-    // Восстанавливаем сессию из куки только если нет явного выхода
+    // Синхронизация сессии и куки аккаунта
+    let activeSess = null;
     try {
         const sessRaw = localStorage.getItem(SESSION_KEY);
         if (sessRaw) {
-            const sess = JSON.parse(sessRaw);
-            if (sess && sess.loggedIn === true && sess.email) {
+            const parsed = JSON.parse(sessRaw);
+            if (parsed && parsed.loggedIn === true && parsed.email) {
+                activeSess = parsed;
                 setCookie(ACCOUNT_COOKIE, JSON.stringify({
-                    email: sess.email,
-                    name: sess.name || '',
-                    license: sess.license || ''
+                    email: parsed.email,
+                    name: parsed.name || '',
+                    role: parsed.role || 'user',
+                    license: parsed.license || ''
                 }), 14);
             } else {
                 setCookie(ACCOUNT_COOKIE, '', 0);
@@ -79,20 +75,36 @@
             if (cookieAcc) {
                 const parsedCookie = JSON.parse(cookieAcc);
                 if (parsedCookie && parsedCookie.email) {
-                    const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
-                    const found = Array.isArray(db) ? db.find(u => u.email === parsedCookie.email) : null;
-                    if (found) {
-                        localStorage.setItem(SESSION_KEY, JSON.stringify({
+                    if (parsedCookie.email.toLowerCase() === 'admin@melldrive.ru') {
+                        activeSess = {
                             loggedIn: true,
-                            accountId: found.id,
-                            name: found.name,
-                            email: found.email,
-                            phone: found.phone,
-                            license: found.license,
-                            licenseConfirmed: found.licenseConfirmed
-                        }));
+                            role: 'admin',
+                            accountId: 'admin-1',
+                            name: 'Администратор MELLDRIVE',
+                            email: 'admin@melldrive.ru',
+                            phone: '+7 (800) 555-35-35',
+                            license: '7700000001',
+                            licenseConfirmed: true
+                        };
+                        localStorage.setItem(SESSION_KEY, JSON.stringify(activeSess));
                     } else {
-                        setCookie(ACCOUNT_COOKIE, '', 0);
+                        const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+                        const found = Array.isArray(db) ? db.find(u => u.email === parsedCookie.email) : null;
+                        if (found) {
+                            activeSess = {
+                                loggedIn: true,
+                                role: found.role || 'user',
+                                accountId: found.id,
+                                name: found.name,
+                                email: found.email,
+                                phone: found.phone,
+                                license: found.license,
+                                licenseConfirmed: found.licenseConfirmed
+                            };
+                            localStorage.setItem(SESSION_KEY, JSON.stringify(activeSess));
+                        } else {
+                            setCookie(ACCOUNT_COOKIE, '', 0);
+                        }
                     }
                 }
             }
@@ -101,6 +113,7 @@
 
     window.mellLogout = function() {
         localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem('melldrive_admin_session_v1');
         setCookie(ACCOUNT_COOKIE, '', 0);
         const isInPages = window.location.pathname.includes('/pages/') || window.location.pathname.includes('\\pages\\');
         window.location.href = isInPages ? '../index.html' : 'index.html';
@@ -114,8 +127,8 @@
         btn.type = 'button';
         btn.className = 'theme-toggle';
         btn.id = 'themeToggle';
-        btn.textContent = document.body.classList.contains('light-theme') ? '☀️' : '🌙';
         headerActions.prepend(btn);
+        applyTheme(getSavedTheme());
     }
 
     document.addEventListener('click', (e) => {
@@ -125,11 +138,8 @@
         applyTheme(isLight ? 'dark' : 'light');
     });
 
-    let loggedIn = false;
-    try {
-        const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-        loggedIn = Boolean(s && s.loggedIn === true && s.email);
-    } catch (e) {}
+    const loggedIn = Boolean(activeSess && activeSess.loggedIn === true && activeSess.email);
+    const isAdmin = Boolean(loggedIn && (activeSess.role === 'admin' || activeSess.email.toLowerCase() === 'admin@melldrive.ru'));
 
     if (!loggedIn) {
         document.querySelectorAll('header a[href*="profile.html"]').forEach(a => {
@@ -138,7 +148,7 @@
             else a.remove();
         });
     } else {
-        // BUG-052: заменяем кнопку «Войти» в шапке на «Выйти»
+        document.querySelectorAll('a[href*="register.html"]').forEach(a => a.remove());
         document.querySelectorAll('header .header__actions a[href*="login.html"]').forEach(a => {
             const outBtn = document.createElement('button');
             outBtn.type = 'button';
@@ -149,21 +159,15 @@
         });
     }
 
-    let isAdmin = false;
-    try {
-        const adm = JSON.parse(localStorage.getItem('melldrive_admin_session_v1') || 'null');
-        isAdmin = Boolean(adm && adm.isAdmin === true);
-    } catch (e) {}
-
+    // Админка и UI-кит отображаются ТОЛЬКО в аккаунте админки
     if (!isAdmin) {
-        document.querySelectorAll('header a[href*="admin.html"]').forEach(a => {
+        document.querySelectorAll('a[href*="admin.html"], a[href*="ui-kit.html"]').forEach(a => {
             const li = a.closest('li');
             if (li) li.remove();
             else a.remove();
         });
     }
 
-    // Обновляем счётчик автопарка в пункте меню «Автопарк (N)»
     if (typeof window.buildMellFleetUnits === 'function') {
         const totalUnits = window.buildMellFleetUnits(false).length;
         document.querySelectorAll('header a[href*="catalog.html"]').forEach(a => {
@@ -172,13 +176,8 @@
             }
         });
     }
-})();
 
-/* MELLDRIVE_HEADER_SNOW_JS_START */
-(function() {
-    if (window.__mellHeaderSnowInit) return;
-    window.__mellHeaderSnowInit = true;
-
+    // Падающий снег в шапке (белый на тёмной теме, графитовый на светлой)
     function initHeaderSnow() {
         const header = document.querySelector('header.header');
         if (!header || header.querySelector('.header-snow-canvas')) return;
@@ -264,15 +263,3 @@
         initHeaderSnow();
     }
 })();
-/* MELLDRIVE_HEADER_SNOW_JS_END */
-
-/* MELLDRIVE_HIDE_REG_AUTHED_START */
-(function() {
-    try {
-        const s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
-        if (s && s.loggedIn === true && s.email) {
-            document.querySelectorAll('a[href*="register.html"]').forEach(a => a.remove());
-        }
-    } catch (e) {}
-})();
-/* MELLDRIVE_HIDE_REG_AUTHED_END */

@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Регистрация — MELLDRIVE</title>
+        <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="../assets/css/main.css">
 </head>
 <body style="display:flex; min-height:100vh; align-items:center; justify-content:center; padding:20px;">
@@ -147,3 +161,4 @@
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
+

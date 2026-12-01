@@ -3,27 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Карта зон каршеринга — Москва и Подмосковье | MELLDRIVE</title>
+    <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+        })();
+    </script>
+    <title>Карта автомобилей и зон — Москва и Подмосковье | MELLDRIVE</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
     <link rel="stylesheet" href="../assets/css/main.css">
     <style>
         .map-layout {
             display: grid;
-            grid-template-columns: 1.5fr 1fr;
+            grid-template-columns: 1.55fr 1fr;
             gap: 24px;
             align-items: start;
         }
         .map-frame-wrap {
             width: 100%;
-            height: 480px;
+            height: 520px;
             border-radius: var(--radius);
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--border);
             overflow: hidden;
             background: var(--bg-card);
+            position: relative;
+            z-index: 1;
         }
-        .map-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+        #carsLeafletMap { width: 100%; height: 100%; }
+        .car-map-pin {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: #111827;
+            color: #f9fafb;
+            border: 2px solid #eab308;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        }
+        .car-map-pin--busy {
+            border-color: #ef4444;
+            opacity: 0.78;
+        }
+        .car-map-pin__dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+        .car-map-pin--busy .car-map-pin__dot {
+            background: #ef4444;
+        }
         .zone-card, .plate-checker-box {
             background: var(--bg-card);
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--border);
             border-radius: var(--radius);
             padding: 22px;
         }
@@ -34,17 +78,22 @@
             min-width: 210px;
             padding: 10px 14px;
             border-radius: 10px;
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--border);
             background: var(--bg-main);
             color: var(--text-main);
             text-transform: uppercase;
             font-weight: 700;
         }
+        .plate-helper-caption {
+            margin: 10px 0 0;
+            color: var(--text-muted);
+            font-size: 0.86rem;
+        }
         .plate-result {
             margin-top: 14px;
             padding: 14px 16px;
             border-radius: 10px;
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--border);
             background: var(--bg-main);
             font-size: 0.92rem;
         }
@@ -52,13 +101,13 @@
             display: grid;
             gap: 9px;
             margin-top: 16px;
-            max-height: 240px;
+            max-height: 250px;
             overflow-y: auto;
         }
         .zone-item {
             padding: 11px 14px;
             border-radius: 10px;
-            border: 1px solid var(--border);
+            border: 1.5px solid var(--border);
             background: var(--bg-main);
             cursor: pointer;
             display: flex;
@@ -78,7 +127,7 @@
         .zone-car-chip:hover { border-color: var(--gold); color: var(--gold); }
         @media (max-width: 900px) {
             .map-layout { grid-template-columns: 1fr; }
-            .map-frame-wrap { height: 360px; }
+            .map-frame-wrap { height: 380px; }
         }
     </style>
 </head>
@@ -91,13 +140,14 @@
                     <li><a href="../index.html" class="nav__link">Главная</a></li>
                     <li><a href="catalog.html" class="nav__link">Автопарк (39)</a></li>
                     <li><a href="map.html" class="nav__link active">Карта зон</a></li>
+                    <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link">Кабинет</a></li>
                     <li><a href="admin.html" class="nav__link">Админка</a></li>
                     <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
                 <a href="catalog.html" class="btn btn--primary btn--sm">Найти авто</a>
             </div>
         </div>
@@ -105,8 +155,8 @@
 
     <main class="section">
         <div class="container">
-            <h1 class="section__title">Карта работы каршеринга: Москва и Подмосковье</h1>
-            <p class="section__subtitle">Все 39 автомобилей (13 моделей по 3 шт.) распределены по зонам Москвы и области</p>
+            <h1 class="section__title">Карта автомобилей и зон: Москва и Подмосковье</h1>
+            <p class="section__subtitle">Все 39 автомобилей отмечены на карте по реальным координатам — нажмите на метку машины, чтобы открыть и арендовать</p>
 
             <div style="display:flex; gap:12px; flex-wrap:wrap; margin:0 0 24px 0;">
                 <button type="button" class="btn btn--primary btn--sm" onclick="setZoneFilter('all', this)">Все зоны (8)</button>
@@ -116,7 +166,7 @@
 
             <div class="map-layout">
                 <div class="map-frame-wrap">
-                    <iframe id="yandexMapFrame" title="Яндекс.Карта зон MELLDRIVE" loading="lazy" allowfullscreen></iframe>
+                    <div id="carsLeafletMap"></div>
                 </div>
 
                 <div class="zone-card">
@@ -124,11 +174,11 @@
                     <h2 id="selectedTitle" style="font-size:1.4rem; margin:8px 0;">Центр и ТТК</h2>
                     <p id="selectedDesc" style="color:var(--text-muted); font-size:0.92rem; margin:0;"></p>
                     <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border); font-size:0.9rem; display:grid; gap:8px;">
-                        <div><strong>Доступно в зоне:</strong> <span id="selectedCarsCount" style="color:var(--gold);">0 авто</span></div>
+                        <div><strong>Автомобилей в зоне:</strong> <span id="selectedCarsCount" style="color:var(--gold);">0 авто</span></div>
                         <div class="zone-cars-preview" id="selectedCarsChips"></div>
                         <div><strong>Завершение аренды:</strong> <span id="selectedParking" style="color:var(--success);">Разрешено на городских парковках</span></div>
                     </div>
-                    <a id="zoneCatalogLink" href="catalog.html?zone=center" class="btn btn--primary btn--block" style="margin-top:18px;">Выбрать авто в этой зоне</a>
+                    <a id="zoneCatalogLink" href="catalog.html?zone=center" class="btn btn--primary btn--block" style="margin-top:18px;">Модели в этой зоне</a>
                     <div class="zone-list" id="zoneList"></div>
                 </div>
             </div>
@@ -137,81 +187,154 @@
             <div class="plate-checker-box">
                 <h2 style="margin:0 0 6px; font-size:1.35rem;">Проверка машины по государственному номеру</h2>
                 <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">
-                    Примеры номеров в парке: <code>А101МР77</code> (Priora), <code>К207ТТ77</code> (ВАЗ 2107), <code>А401КМ77</code> (Rapid), <code>К411КМ77</code> (Solaris), <code>А701СУ77</code> (Audi RS7), <code>О911СУ77</code> (Porsche 911)
+                    Примеры госномеров парка: <code>А101МР77</code> (Lada Priora), <code>К207ТТ77</code> (ВАЗ 2107), <code>А401КМ77</code> (Skoda Rapid), <code>К411КМ77</code> (Hyundai Solaris), <code>А701СУ77</code> (Audi RS7), <code>О911СУ77</code> (Porsche 911)
                 </p>
                 <form class="plate-form" id="plateCheckForm">
-                    <input type="text" id="plateQueryInput" placeholder="Введите госномер (например: О911СУ77)" required>
+                    <input type="text" id="plateQueryInput" placeholder="Впишите госномер сюда (например: О911СУ77)" required>
                     <button type="submit" class="btn btn--primary">Проверить статус</button>
                 </form>
-                <div class="plate-result" id="plateCheckResult">Введите госномер и нажмите «Проверить статус».</div>
+                <p class="plate-helper-caption" id="plateHelperCaption">Укажите номер в поле выше и нажмите «Проверить статус» — результат и точка на карте появятся ниже.</p>
+                <div class="plate-result hidden" id="plateCheckResult"></div>
             </div>
         </div>
     </main>
 
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью.</p>
+                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <ul class="footer__links">
+                        <li><a href="../index.html">Главная</a></li>
+                        <li><a href="catalog.html">Каталог автопарка</a></li>
+                        <li><a href="map.html">Карта автомобилей и зон</a></li>
+                        <li><a href="../index.html#faq">Частые вопросы (FAQ)</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Зоны присутствия</h4>
+                    <ul class="footer__links">
+                        <li><span>Москва (в пределах МКАД)</span></li>
+                        <li><span>Королёв, Мытищи, Химки</span></li>
+                        <li><span>Одинцово и Видное</span></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Аккаунт и сервис</h4>
+                    <ul class="footer__links">
+                        <li><a href="login.html">Вход в личный кабинет</a></li>
+                        <li><a href="register.html">Регистрация водителя</a></li>
+                        <li><a href="admin.html">Панель администратора</a></li>
+                        <li><a href="ui-kit.html">UI-кит системы</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>© 2026 MELLDRIVE • Разработка команды MellSquad</span>
+                <span>Москва и Московская область • 18+</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="../assets/js/fleet-data.js"></script>
     <script>
-        const ZONE_DEFS = [
-            { id: 'center', region: 'moscow', lat: 55.7558, lng: 37.6173, zoom: 12, badge: 'Москва • Зелёная зона', title: 'Центр и ТТК', parking: 'Бесплатно на городских парковках в пределах МКАД', desc: 'Высокая плотность авто Эконом, Комфорт и Суприм. Подача за 5–8 минут.' },
-            { id: 'north', region: 'moscow', lat: 55.8290, lng: 37.6330, zoom: 13, badge: 'Москва • САО / СВАО', title: 'Север и ВДНХ', parking: 'Разрешено в зелёной зоне Москвы', desc: 'Удобный выезд на проспект Мира, Дмитровское и Ярославское шоссе.' },
-            { id: 'city', region: 'moscow', lat: 55.7495, lng: 37.5371, zoom: 13, badge: 'Москва • ЗАО', title: 'Москва-Сити и Кутузовский', parking: 'Спецзоны и городские парковки', desc: 'Модели Суприм и Комфорт для деловых и скоростных поездок по западу Москвы.' },
-            { id: 'korolev', region: 'mo', lat: 55.9209, lng: 37.8545, zoom: 13, badge: 'Подмосковье • Северо-Восток', title: 'Королёв', parking: 'Разрешено в границах зоны МО', desc: 'Работа по Ярославскому направлению с быстрым выездом на МКАД.' },
-            { id: 'mytishchi', region: 'mo', lat: 55.9105, lng: 37.7364, zoom: 13, badge: 'Подмосковье • Северо-Восток', title: 'Мытищи', parking: 'Разрешено в границах зоны МО', desc: 'Зона обслуживания у ж/д и выезда на Осташковское и Ярославское шоссе.' },
-            { id: 'khimki', region: 'mo', lat: 55.8970, lng: 37.4297, zoom: 13, badge: 'Подмосковье • Северо-Запад', title: 'Химки', parking: 'Разрешено в границах зоны МО', desc: 'Ленинградское направление и подъезд к северному кластеру области.' },
-            { id: 'odintsovo', region: 'mo', lat: 55.6789, lng: 37.2639, zoom: 13, badge: 'Подмосковье • Запад', title: 'Одинцово', parking: 'Разрешено в границах зоны МО', desc: 'Западное направление: Можайское и Минское шоссе, выезд на МКАД.' },
-            { id: 'vidnoe', region: 'mo', lat: 55.5535, lng: 37.7016, zoom: 13, badge: 'Подмосковье • Юг', title: 'Видное', parking: 'Разрешено в границах зоны МО', desc: 'Южное направление с удобным выездом на МКАД и трассу М-4.' }
-        ];
-
         const allUnits = window.buildMellFleetUnits(true);
-        const ZONES = ZONE_DEFS.map(z => ({ ...z, cars: [] }));
-
-        // Распределяем все 39 машин равномерно по 8 зонам
-        allUnits.forEach((unit, idx) => {
-            ZONES[idx % ZONES.length].cars.push(unit);
-        });
-
-        localStorage.setItem('melldrive_zones_v1', JSON.stringify(ZONES));
+        const ZONES = window.MELLDRIVE_ZONE_POINTS.map(z => ({
+            ...z,
+            cars: allUnits.filter(u => u.zoneId === z.id)
+        }));
 
         let currentFilter = 'all';
         let activeZoneId = 'center';
+        let leafletMap = null;
+        const markerByPlate = new Map();
 
-        function renderMap() {
+        function initRealCarMap() {
+            const container = document.getElementById('carsLeafletMap');
+            if (typeof window.L === 'undefined') {
+                container.innerHTML = '<div style="padding:24px; color:var(--text-muted);">Для отображения интерактивной карты подключите интернет. Все 39 машин доступны в списке зон справа.</div>';
+                return;
+            }
+
+            leafletMap = L.map('carsLeafletMap').setView([55.7558, 37.6173], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(leafletMap);
+
+            allUnits.forEach(car => {
+                const activeB = window.getActiveBookingForPlate(car.plate);
+                const isBusy = Boolean(activeB);
+                const icon = L.divIcon({
+                    className: '',
+                    html: <div class="car-map-pin "><span class="car-map-pin__dot"></span><span></span></div>,
+                    iconSize: [96, 26],
+                    iconAnchor: [48, 13]
+                });
+
+                const statusText = isBusy
+                    ? <span style="color:#dc2626; font-weight:700;">В аренде ()</span>
+                    : <span style="color:#16a34a; font-weight:700;">Свободна •  ₽/мин •  ₽/ч</span>;
+
+                const popupHtml = 
+                    <div style="min-width:210px; font-family:Segoe UI, Arial, sans-serif; color:#111827;">
+                        <div style="font-weight:800; font-size:14px; margin-bottom:4px;"></div>
+                        <div style="margin-bottom:6px;"> <span style="font-size:11px; color:#4b5563;">()</span></div>
+                        <div style="font-size:12px; color:#374151; margin-bottom:4px;">📍 , </div>
+                        <div style="font-size:12px; margin-bottom:8px;"></div>
+                        <a href="car.html?id=" style="display:inline-block; width:100%; text-align:center; padding:6px 10px; border-radius:7px; background:#eab308; color:#111827; font-weight:700; font-size:12px; text-decoration:none;">
+                            Открыть карточку авто →
+                        </a>
+                    </div>
+                ;
+
+                const marker = L.marker([car.lat, car.lng], { icon }).addTo(leafletMap).bindPopup(popupHtml);
+                markerByPlate.set(window.normalizePlate(car.plate), marker);
+            });
+        }
+
+        function renderMap(flyToActive) {
             const list = currentFilter === 'all' ? ZONES : ZONES.filter(z => z.region === currentFilter);
             if (!list.some(z => z.id === activeZoneId) && list.length) activeZoneId = list[0].id;
             const active = list.find(z => z.id === activeZoneId) || list[0];
 
-            document.getElementById('zoneList').innerHTML = list.map(z => `
-                <div class="zone-item ${z.id === active?.id ? 'active' : ''}" onclick="selectZone('${z.id}')">
+            document.getElementById('zoneList').innerHTML = list.map(z => 
+                <div class="zone-item " onclick="selectZone('')">
                     <div>
-                        <strong>${z.title}</strong>
-                        <div style="font-size:0.78rem; color:var(--text-muted);">${z.badge}</div>
+                        <strong></strong>
+                        <div style="font-size:0.78rem; color:var(--text-muted);"></div>
                     </div>
-                    <span style="color:var(--gold); font-weight:700; font-size:0.85rem;">${z.cars.length} авто</span>
+                    <span style="color:var(--gold); font-weight:700; font-size:0.85rem;"> авто</span>
                 </div>
-            `).join('');
+            ).join('');
 
             if (active) {
-                const frame = document.getElementById('yandexMapFrame');
-                const ll = `${active.lng},${active.lat}`;
-                const pt = `${active.lng},${active.lat},pm2rdm`;
-                const nextSrc = `https://yandex.ru/map-widget/v1/?ll=${encodeURIComponent(ll)}&z=${active.zoom}&pt=${encodeURIComponent(pt)}`;
-                if (frame.src !== nextSrc) frame.src = nextSrc;
+                if (leafletMap && flyToActive) {
+                    leafletMap.flyTo([active.lat, active.lng], active.zoom, { duration: 0.7 });
+                }
 
                 document.getElementById('selectedBadge').textContent = active.badge;
                 document.getElementById('selectedTitle').textContent = active.title;
                 document.getElementById('selectedDesc').textContent = active.desc;
-                document.getElementById('selectedCarsCount').textContent = `${active.cars.length} авто в зоне`;
+                document.getElementById('selectedCarsCount').textContent = ${active.cars.length} авто в зоне;
                 document.getElementById('selectedParking').textContent = active.parking;
-                document.getElementById('zoneCatalogLink').href = `catalog.html?zone=${active.id}`;
+                document.getElementById('zoneCatalogLink').href = catalog.html?zone=;
 
-                document.getElementById('selectedCarsChips').innerHTML = active.cars.map(c => `
-                    <a class="zone-car-chip" href="car.html?id=${c.id}&zone=${active.id}">${c.name} • ${c.plate}</a>
-                `).join('');
+                document.getElementById('selectedCarsChips').innerHTML = active.cars.map(c => 
+                    <a class="zone-car-chip" href="car.html?id="> • </a>
+                ).join('');
             }
         }
 
         window.selectZone = function(id) {
             activeZoneId = id;
-            renderMap();
+            renderMap(true);
         };
 
         window.setZoneFilter = function(filterName, btnEl) {
@@ -224,41 +347,34 @@
                 btnEl.classList.remove('btn--outline');
                 btnEl.classList.add('btn--primary');
             }
-            renderMap();
+            renderMap(true);
         };
 
         document.getElementById('plateCheckForm').addEventListener('submit', (e) => {
             e.preventDefault();
             const q = window.normalizePlate(document.getElementById('plateQueryInput').value);
             const resBox = document.getElementById('plateCheckResult');
+            const helperCaption = document.getElementById('plateHelperCaption');
             if (!q) return;
 
-            let foundCar = null;
-            let foundZone = null;
-            for (const z of ZONES) {
-                const c = z.cars.find(item => window.normalizePlate(item.plate) === q);
-                if (c) {
-                    foundCar = c;
-                    foundZone = z;
-                    break;
-                }
-            }
+            helperCaption.classList.add('hidden');
+            resBox.classList.remove('hidden');
 
+            const foundCar = allUnits.find(item => window.normalizePlate(item.plate) === q);
             if (!foundCar) {
-                resBox.innerHTML = `<span style="color:var(--danger); font-weight:700;">Машина с госномером «${q}» не найдена в автопарке из 39 автомобилей.</span>`;
+                resBox.innerHTML = <span style="color:var(--danger); font-weight:700;">Машина с госномером «» не найдена в автопарке из 39 автомобилей.</span>;
                 return;
             }
 
-            let bookings = [];
-            try {
-                bookings = JSON.parse(localStorage.getItem('melldrive_bookings_v1') || '[]');
-            } catch (err) {}
+            // Наводим карту прямо на найденную машину и открываем её метку
+            const marker = markerByPlate.get(q);
+            if (leafletMap && marker) {
+                leafletMap.flyTo([foundCar.lat, foundCar.lng], 15, { duration: 0.7 });
+                marker.openPopup();
+            }
 
-            const activeBooking = Array.isArray(bookings)
-                ? bookings.find(b => b.status === 'Активна' && (String(b.carId) === String(foundCar.id) || (b.plate && window.normalizePlate(b.plate) === q)))
-                : null;
-
-                        let curEmail = '';
+            const activeBooking = window.getActiveBookingForPlate(foundCar.plate);
+            let curEmail = '';
             try {
                 const s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
                 if (s && s.loggedIn && s.email) curEmail = s.email.toLowerCase();
@@ -266,30 +382,28 @@
             const isOwnBooking = Boolean(activeBooking && curEmail && activeBooking.driverEmail && activeBooking.driverEmail.toLowerCase() === curEmail);
 
             if (isOwnBooking) {
-                resBox.innerHTML = `
-                    <div><strong>${foundCar.name}</strong> (${foundCar.category}) • Госномер: <code>${foundCar.plate}</code> • Зона: ${foundZone ? foundZone.title : 'Москва'}</div>
-                    <div style="margin-top:6px; color:var(--success); font-weight:700;">Статус: В ВАШЕЙ АРЕНДЕ (заказ ${activeBooking.id}, оформлен ${activeBooking.createdAt})</div>
+                resBox.innerHTML = 
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong></strong> ()  <span>• , </span></div>
+                    <div style="margin-top:8px; color:var(--success); font-weight:700;">Статус: В ВАШЕЙ АРЕНДЕ (заказ , оформлен )</div>
                     <div style="margin-top:10px;"><a href="profile.html" class="btn btn--primary btn--sm">Открыть в кабинете</a></div>
-                `;
+                ;
             } else if (activeBooking) {
-                resBox.innerHTML = `
-                    <div><strong>${foundCar.name}</strong> (${foundCar.category}) • Госномер: <code>${foundCar.plate}</code> • Зона: ${foundZone ? foundZone.title : 'Москва'}</div>
-                    <div style="margin-top:6px; color:var(--danger); font-weight:700;">Статус: В АРЕНДЕ (заказ ${activeBooking.id}, оформлен ${activeBooking.createdAt})</div>
-                `;
+                resBox.innerHTML = 
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong></strong> ()  <span>• , </span></div>
+                    <div style="margin-top:8px; color:var(--danger); font-weight:700;">Статус: В АРЕНДЕ (заказ , оформлен )</div>
+                ;
             } else {
-                resBox.innerHTML = `
-                    <div><strong>${foundCar.name}</strong> (${foundCar.category}) • Госномер: <code>${foundCar.plate}</code> • Зона: ${foundZone ? foundZone.title : 'Москва'}</div>
-                    <div style="margin-top:6px; color:var(--success); font-weight:700;">Статус: СВОБОДНА И ДОСТУПНА ДЛЯ АРЕНДЫ (${foundCar.priceMin} ₽/мин • ${foundCar.priceHour} ₽/час)</div>
-                    <div style="margin-top:10px;"><a href="car.html?id=${foundCar.id}&zone=${foundZone ? foundZone.id : 'center'}" class="btn btn--primary btn--sm">Перейти к бронированию</a></div>
-                `;
+                resBox.innerHTML = 
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong></strong> ()  <span>• , </span></div>
+                    <div style="margin-top:8px; color:var(--success); font-weight:700;">Статус: СВОБОДНА И ДОСТУПНА ДЛЯ АРЕНДЫ ( ₽/мин •  ₽/час)</div>
+                    <div style="margin-top:10px;"><a href="car.html?id=" class="btn btn--primary btn--sm">Перейти к бронированию</a></div>
+                ;
             }
         });
 
-        renderMap();
+        initRealCarMap();
+        renderMap(false);
     </script>
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-
-
-
