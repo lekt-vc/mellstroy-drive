@@ -83,14 +83,7 @@
             background: #eab308;
             color: #111827;
         }
-        .leaflet-control-attribution {
-            font-size: 10px !important;
-            background: rgba(17, 24, 39, 0.72) !important;
-            color: #d1d5db !important;
-        }
-        .leaflet-control-attribution a {
-            color: #fbbf24 !important;
-        }
+        .leaflet-control-attribution, .leaflet-attribution-flag { display: none !important; }
         .car-map-pin {
             display: inline-flex;
             align-items: center;
@@ -351,7 +344,8 @@
                 maxZoom: 18,
                 zoomControl: true,
                 dragging: true,
-                scrollWheelZoom: true
+                scrollWheelZoom: true,
+                attributionControl: false
             });
 
             // Реальная уличная карта Москвы и области (работает с file:// без API-ключей)
@@ -512,3 +506,4 @@
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
+
