@@ -327,7 +327,6 @@ window.MELLDRIVE_MODELS = window.getMellModels();
 
 // Всплывающая панель с моделью, характеристиками, пробегом, ЛС, годом и приводом при наведении на карточку
 window.renderCarHoverOverlay = function(m) {
-    const name = window.escapeHtml(m.name || 'Автомобиль');
     const specs = window.escapeHtml(m.specs || '');
     const mileage = window.escapeHtml(m.mileage || '25 000 км');
     const hp = window.escapeHtml(m.hp || '120 л.с.');
@@ -336,7 +335,7 @@ window.renderCarHoverOverlay = function(m) {
 
     return `
         <div class="car-hover-specs" aria-hidden="true">
-            <div class="car-hover-specs__top"><strong>${name}</strong> • ${specs}</div>
+            <div class="car-hover-specs__top">${specs}</div>
             <div class="car-hover-specs__row">
                 <span>${mileage}</span>
                 <span>${hp}</span>
@@ -551,4 +550,5 @@ window.finalizeBookingRecord = function(booking, newStatus) {
     booking.status = newStatus;
     return booking;
 };
+
 

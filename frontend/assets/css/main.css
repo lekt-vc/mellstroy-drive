@@ -375,10 +375,6 @@ body.light-theme .car-card {
     text-overflow: ellipsis;
     max-width: 100%;
 }
-.car-hover-specs__top strong {
-    color: #fbbf24;
-    font-weight: 800;
-}
 .car-hover-specs__row {
     display: flex;
     justify-content: center;
@@ -549,4 +545,5 @@ body.light-theme .footer {
     .faq-grid { grid-template-columns: 1fr; }
     .footer__grid { grid-template-columns: 1fr; }
 }
+
 
