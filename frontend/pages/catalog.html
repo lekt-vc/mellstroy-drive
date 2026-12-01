@@ -123,10 +123,10 @@
                 <div class="footer__col">
                     <h4>Классы и оплата</h4>
                     <ul class="footer__links">
-                        <li><span>Эконом — от 6 ₽/мин</span></li>
-                        <li><span>Комфорт — от 11 ₽/мин</span></li>
-                        <li><span>Суприм — от 35 ₽/мин</span></li>
-                        <li><span>Оплата картой и через СБП</span></li>
+                        <li><a href="catalog.html?cat=%D0%AD%D0%BA%D0%BE%D0%BD%D0%BE%D0%BC">Эконом — от 6 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%9A%D0%BE%D0%BC%D1%84%D0%BE%D1%80%D1%82">Комфорт — от 11 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%A1%D1%83%D0%BF%D1%80%D0%B8%D0%BC">Суприм — от 35 ₽/мин</a></li>
+                        <li><a href="map.html">Оплата картой и через СБП</a></li>
                     </ul>
                 </div>
                 <div class="footer__col">
@@ -153,11 +153,18 @@
 
         const params = new URLSearchParams(window.location.search);
         const zoneParam = params.get('zone');
+        const catParam = params.get('cat');
         const activeZone = zoneParam ? window.MELLDRIVE_ZONE_POINTS.find(z => z.id === zoneParam) : null;
 
+        const catFilterEl = document.getElementById('catFilter');
+        if (catParam && ['Эконом', 'Комфорт', 'Суприм'].includes(catParam)) {
+            catFilterEl.value = catParam;
+            document.getElementById('allCarsBtn').classList.remove('hidden');
+        }
+
         if (activeZone) {
-            document.getElementById('catalogHeading').textContent = Модели в зоне: ;
-            document.getElementById('zoneBadgeText').textContent = ();
+            document.getElementById('catalogHeading').textContent = `Модели в зоне: ${activeZone.title}`;
+            document.getElementById('zoneBadgeText').textContent = `(${activeZone.badge})`;
             document.getElementById('allCarsBtn').classList.remove('hidden');
         }
 
@@ -165,13 +172,16 @@
             const rawQ = document.getElementById('qInput').value.trim();
             const q = rawQ.toLowerCase();
             const qPlate = window.normalizePlate(rawQ);
-            const cat = document.getElementById('catFilter').value;
+            const cat = catFilterEl.value;
             const sort = document.getElementById('sortFilter').value;
+
+            if (cat && cat !== 'all') {
+                document.getElementById('allCarsBtn').classList.remove('hidden');
+            }
 
             let scopedUnits = activeZone ? allUnits.filter(u => u.zoneId === activeZone.id) : allUnits;
             document.getElementById('unitsCount').textContent = scopedUnits.length;
 
-            // Группируем по modelId, чтобы в каталоге не было дублей одной модели по 3 раза
             let modelCards = models
                 .map(m => {
                     const units = scopedUnits.filter(u => u.modelId === m.modelId);
@@ -205,35 +215,35 @@
                 const imgSrc = window.resolveCarImgPath(m.img, true);
                 const platesHtml = m.units.map(u => window.renderRuPlate(u.plate, false)).join('');
                 const ratingHtml = m._ratingCount > 0
-                    ? <div class="car-card__rating">★  ()</div>
-                    : <div class="car-card__rating car-card__rating--empty">☆ 0.0 (нет оценок)</div>;
+                    ? `<div class="car-card__rating">★ ${m._ratingAvg.toFixed(1)} (${m._ratingCount})</div>`
+                    : `<div class="car-card__rating car-card__rating--empty">☆ 0.0 (нет оценок)</div>`;
 
-                return 
+                return `
                     <article class="car-card">
-                        <div class="car-card__badge"> • свободно  из </div>
-                        <a href="car.html?id=" class="car-card__img-link" aria-label="Открыть ">
-                            <img class="car-card__img" src="" alt="" onerror="window.mellCarPlaceholder(this, '', '')">
+                        <div class="car-card__badge">${safeCat} • свободно ${freeUnits.length} из ${m.units.length}</div>
+                        <a href="car.html?id=${targetUnit.id}" class="car-card__img-link" aria-label="Открыть ${safeName}">
+                            <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">
                         </a>
                         <div class="car-card__body">
-                            <h3 class="car-card__title"><a href="car.html?id="></a></h3>
-                            
-                            <div class="car-card__specs"></div>
-                            <div class="plates-row"></div>
+                            <h3 class="car-card__title"><a href="car.html?id=${targetUnit.id}">${safeName}</a></h3>
+                            ${ratingHtml}
+                            <div class="car-card__specs">${safeSpecs}</div>
+                            <div class="plates-row">${platesHtml}</div>
                             <div class="car-card__pricing">
-                                <span class="car-card__price"> ₽ / мин •  ₽ / час</span>
-                                <span class="car-card__price-sub">или  ₽ / день</span>
+                                <span class="car-card__price">${Number(m.priceMin)} ₽ / мин • ${Number(m.priceHour).toLocaleString('ru-RU')} ₽ / час</span>
+                                <span class="car-card__price-sub">или ${Number(m.priceDay).toLocaleString('ru-RU')} ₽ / день</span>
                             </div>
-                            <a href="car.html?id=" class="btn  btn--block" style="margin-top:8px;">
-                                
+                            <a href="car.html?id=${targetUnit.id}" class="btn ${freeUnits.length ? 'btn--primary' : 'btn--outline'} btn--block" style="margin-top:8px;">
+                                ${freeUnits.length ? 'Выбрать и забронировать' : 'Посмотреть (все заняты)'}
                             </a>
                         </div>
                     </article>
-                ;
+                `;
             }).join('');
         }
 
         document.getElementById('qInput').addEventListener('input', render);
-        document.getElementById('catFilter').addEventListener('change', render);
+        catFilterEl.addEventListener('change', render);
         document.getElementById('sortFilter').addEventListener('change', render);
         render();
     </script>

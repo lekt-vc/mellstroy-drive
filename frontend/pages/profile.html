@@ -3,6 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+        })();
+    </script>
     <title>Личный кабинет — MELLDRIVE</title>
     <link rel="stylesheet" href="../assets/css/main.css">
     <style>
@@ -29,6 +43,25 @@
             background: var(--success);
             margin-right: 6px;
         }
+        .inline-review-box {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            background: var(--bg-main);
+            display: grid;
+            gap: 8px;
+        }
+        .inline-review-box textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.88rem;
+        }
     </style>
     <script>
         (function() {
@@ -52,13 +85,14 @@
                     <li><a href="../index.html" class="nav__link">Главная</a></li>
                     <li><a href="catalog.html" class="nav__link">Автопарк</a></li>
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
+                    <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link active">Кабинет</a></li>
                     <li><a href="admin.html" class="nav__link">Админка</a></li>
                     <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
                 <button type="button" class="btn btn--outline btn--sm" id="logoutBtn" onclick="window.mellLogout()">Выйти</button>
             </div>
         </div>
@@ -76,23 +110,70 @@
             </div>
 
             <h2 style="font-size:1.4rem; margin:0 0 18px 0;">Мои бронирования</h2>
-            <div id="myBookingsList" class="cars-grid" style="grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));"></div>
+            <div id="myBookingsList" class="cars-grid" style="grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));"></div>
         </div>
     </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью.</p>
+                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <ul class="footer__links">
+                        <li><a href="../index.html">Главная</a></li>
+                        <li><a href="catalog.html">Каталог автопарка</a></li>
+                        <li><a href="map.html">Карта автомобилей и зон</a></li>
+                        <li><a href="../index.html#faq">Частые вопросы (FAQ)</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Классы и оплата</h4>
+                    <ul class="footer__links">
+                        <li><a href="catalog.html?cat=%D0%AD%D0%BA%D0%BE%D0%BD%D0%BE%D0%BC">Эконом — от 6 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%9A%D0%BE%D0%BC%D1%84%D0%BE%D1%80%D1%82">Комфорт — от 11 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%A1%D1%83%D0%BF%D1%80%D0%B8%D0%BC">Суприм — от 35 ₽/мин</a></li>
+                        <li><a href="map.html">Оплата картой и через СБП</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Аккаунт и сервис</h4>
+                    <ul class="footer__links">
+                        <li><a href="profile.html">Личный кабинет</a></li>
+                        <li><a href="admin.html">Панель администратора</a></li>
+                        <li><a href="ui-kit.html">UI-кит системы</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>© 2026 MELLDRIVE • Разработка команды MellSquad</span>
+                <span>Москва и Московская область • 18+</span>
+            </div>
+        </div>
+    </footer>
 
     <script src="../assets/js/fleet-data.js"></script>
     <script>
         const SESSION_KEY = 'melldrive_active_session_v1';
         const BOOKINGS_KEY = 'melldrive_bookings_v1';
+        const REVIEWS_KEY = 'melldrive_reviews_v1';
 
         let sess = null;
         try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
 
         if (sess && sess.loggedIn) {
-            document.getElementById('driverProfileTitle').textContent = 'Водитель: ' + (sess.name || sess.email);
+            const roleLabel = sess.role === 'admin' ? ' (Администратор)' : '';
+            document.getElementById('driverProfileTitle').textContent = 'Водитель: ' + (sess.name || sess.email) + roleLabel;
             document.getElementById('driverProfileContacts').textContent = [sess.email, sess.phone].filter(Boolean).join(' • ');
             document.getElementById('driverLicenseInfo').textContent = sess.license ? ('ВУ: ' + sess.license + (sess.licenseConfirmed ? ' (подтверждено)' : '')) : '';
         }
+
+        const openReviewFormIds = new Set();
+        const selectedStarsByBooking = {};
 
         function loadUserBookings() {
             let list = [];
@@ -113,8 +194,71 @@
             if (target && target.status === 'Активна') {
                 window.finalizeBookingRecord(target, 'Завершена');
                 localStorage.setItem(BOOKINGS_KEY, JSON.stringify(list));
+                openReviewFormIds.add(bookingId);
+                selectedStarsByBooking[bookingId] = 5;
                 renderBookings();
             }
+        }
+
+        function toggleInlineReview(bookingId) {
+            if (openReviewFormIds.has(bookingId)) {
+                openReviewFormIds.delete(bookingId);
+            } else {
+                openReviewFormIds.add(bookingId);
+                if (!selectedStarsByBooking[bookingId]) selectedStarsByBooking[bookingId] = 5;
+            }
+            renderBookings();
+        }
+
+        function setBookingStars(bookingId, val) {
+            selectedStarsByBooking[bookingId] = val;
+            renderBookings();
+        }
+
+        function submitBookingReview(e, bookingId) {
+            e.preventDefault();
+            if (window.hasReviewForBooking(bookingId)) {
+                renderBookings();
+                return;
+            }
+            const mine = loadUserBookings();
+            const booking = mine.find(b => b.id === bookingId);
+            if (!booking) return;
+
+            const textarea = document.getElementById(`revReason_${bookingId}`);
+            const errEl = document.getElementById(`revReasonErr_${bookingId}`);
+            const text = textarea ? textarea.value.trim() : '';
+            if (text.length < 5) {
+                if (errEl) {
+                    errEl.textContent = 'Укажите обязательное обоснование отзыва (минимум 5 символов).';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            let allReviews = [];
+            try {
+                allReviews = JSON.parse(localStorage.getItem(REVIEWS_KEY) || '[]');
+                if (!Array.isArray(allReviews)) allReviews = [];
+            } catch (err) { allReviews = []; }
+
+            allReviews.unshift({
+                id: Date.now(),
+                bookingId: booking.id,
+                carId: booking.carId,
+                plate: booking.plate,
+                modelId: booking.modelId,
+                author: (sess.name || sess.email).trim(),
+                authorEmail: sess.email,
+                rating: selectedStarsByBooking[bookingId] || 5,
+                text,
+                status: 'Опубликован',
+                date: new Date().toLocaleDateString('ru-RU')
+            });
+
+            localStorage.setItem(REVIEWS_KEY, JSON.stringify(allReviews));
+            openReviewFormIds.delete(bookingId);
+            renderBookings();
         }
 
         function renderBookings() {
@@ -131,6 +275,9 @@
                 const isLiveMinute = Boolean(b.isMinuteTariff && b.status === 'Активна');
                 const live = isLiveMinute ? window.calcLiveMinuteBooking(b, now) : null;
                 const displayTotal = isLiveMinute ? live.total : Number(b.total);
+                const alreadyReviewed = window.hasReviewForBooking(b.id);
+                const isFormOpen = openReviewFormIds.has(b.id) && !alreadyReviewed;
+                const curStars = selectedStarsByBooking[b.id] || 5;
 
                 const liveMeterHtml = isLiveMinute
                     ? `
@@ -158,16 +305,52 @@
                         <small style="color:var(--text-muted);">Начало: ${window.escapeHtml(b.createdAt)}${b.endedAt ? ` • Завершено: ${window.escapeHtml(b.endedAt)}` : ''}</small>
                     `;
 
+                let reviewSectionHtml = '';
+                if (b.status === 'Завершена') {
+                    if (alreadyReviewed) {
+                        reviewSectionHtml = `<div style="margin-top:10px; font-size:0.86rem; color:var(--success); font-weight:700;">✓ Отзыв по этой поездке оставлен (1 аренда = 1 отзыв)</div>`;
+                    } else {
+                        reviewSectionHtml = `
+                            <div style="margin-top:10px;">
+                                <button type="button" class="btn btn--outline btn--sm" onclick="toggleInlineReview('${window.escapeHtml(b.id)}')">
+                                    ${isFormOpen ? 'Скрыть форму отзыва' : 'Оставить отзыв'}
+                                </button>
+                            </div>
+                        `;
+                        if (isFormOpen) {
+                            const starsBtns = [1, 2, 3, 4, 5].map(n =>
+                                `<button type="button" class="star-btn ${n <= curStars ? 'active' : ''}" onclick="setBookingStars('${window.escapeHtml(b.id)}', ${n})">★</button>`
+                            ).join('');
+                            reviewSectionHtml += `
+                                <form class="inline-review-box" onsubmit="submitBookingReview(event, '${window.escapeHtml(b.id)}')">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        <strong style="font-size:0.88rem;">Оценка авто (${window.escapeHtml(b.plate || '')}):</strong>
+                                        <div class="star-picker">${starsBtns}</div>
+                                    </div>
+                                    <textarea id="revReason_${window.escapeHtml(b.id)}" rows="2" required minlength="5" placeholder="Обоснование отзыва (обязательно): как прошёл рейс, состояние салона..."></textarea>
+                                    <p id="revReasonErr_${window.escapeHtml(b.id)}" class="hidden" style="color:var(--danger); font-size:0.82rem; margin:0;"></p>
+                                    <button type="submit" class="btn btn--primary btn--sm">Отправить отзыв</button>
+                                </form>
+                            `;
+                        }
+                    }
+                }
+
                 return `
                     <div class="car-card" style="padding:20px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                             <strong>${window.escapeHtml(b.id)}</strong>
                             <span style="color:${b.status === 'Активна' ? 'var(--gold)' : 'var(--text-muted)'}; font-weight:700;">${window.escapeHtml(b.status)}</span>
                         </div>
-                        <h3 style="margin:8px 0 4px;">${window.escapeHtml(b.carName)} ${b.plate ? `<small style="color:var(--text-muted);">(${window.escapeHtml(b.plate)})</small>` : ''}</h3>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:8px 0 4px;">
+                            <h3 style="margin:0;">${window.escapeHtml(b.carName)}</h3>
+                            ${b.plate ? window.renderRuPlate(b.plate, false) : ''}
+                        </div>
                         <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">${window.escapeHtml(b.tariff)} • ${window.escapeHtml(b.options)}</p>
+                        <p style="color:var(--text-muted); font-size:0.84rem; margin:4px 0 0;">Оплата: <strong style="color:var(--text-main);">${window.escapeHtml(b.paymentMethod || 'Банковская карта')}</strong></p>
                         ${liveMeterHtml}
                         ${b.status === 'Активна' ? `<button type="button" class="btn btn--outline btn--sm" style="margin-top:12px;" onclick="finishBooking('${window.escapeHtml(b.id)}')">Завершить аренду и освободить авто</button>` : ''}
+                        ${reviewSectionHtml}
                     </div>
                 `;
             }).join('');
@@ -188,10 +371,13 @@
         }
 
         window.finishBooking = finishBooking;
+        window.toggleInlineReview = toggleInlineReview;
+        window.setBookingStars = setBookingStars;
+        window.submitBookingReview = submitBookingReview;
+
         renderBookings();
         setInterval(tickLiveMeters, 1000);
     </script>
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-

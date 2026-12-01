@@ -183,7 +183,6 @@
                 </div>
             </div>
 
-            <!-- Проверка свободы или аренды машины по госномеру -->
             <div class="plate-checker-box">
                 <h2 style="margin:0 0 6px; font-size:1.35rem;">Проверка машины по государственному номеру</h2>
                 <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">
@@ -217,11 +216,12 @@
                     </ul>
                 </div>
                 <div class="footer__col">
-                    <h4>Зоны присутствия</h4>
+                    <h4>Классы и оплата</h4>
                     <ul class="footer__links">
-                        <li><span>Москва (в пределах МКАД)</span></li>
-                        <li><span>Королёв, Мытищи, Химки</span></li>
-                        <li><span>Одинцово и Видное</span></li>
+                        <li><a href="catalog.html?cat=%D0%AD%D0%BA%D0%BE%D0%BD%D0%BE%D0%BC">Эконом — от 6 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%9A%D0%BE%D0%BC%D1%84%D0%BE%D1%80%D1%82">Комфорт — от 11 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%A1%D1%83%D0%BF%D1%80%D0%B8%D0%BC">Суприм — от 35 ₽/мин</a></li>
+                        <li><a href="map.html">Оплата картой и через СБП</a></li>
                     </ul>
                 </div>
                 <div class="footer__col">
@@ -273,26 +273,26 @@
                 const isBusy = Boolean(activeB);
                 const icon = L.divIcon({
                     className: '',
-                    html: <div class="car-map-pin "><span class="car-map-pin__dot"></span><span></span></div>,
+                    html: `<div class="car-map-pin ${isBusy ? 'car-map-pin--busy' : ''}"><span class="car-map-pin__dot"></span><span>${window.escapeHtml(car.plate)}</span></div>`,
                     iconSize: [96, 26],
                     iconAnchor: [48, 13]
                 });
 
                 const statusText = isBusy
-                    ? <span style="color:#dc2626; font-weight:700;">В аренде ()</span>
-                    : <span style="color:#16a34a; font-weight:700;">Свободна •  ₽/мин •  ₽/ч</span>;
+                    ? `<span style="color:#dc2626; font-weight:700;">В аренде (${window.escapeHtml(activeB.id)})</span>`
+                    : `<span style="color:#16a34a; font-weight:700;">Свободна • ${car.priceMin} ₽/мин • ${car.priceHour} ₽/ч</span>`;
 
-                const popupHtml = 
+                const popupHtml = `
                     <div style="min-width:210px; font-family:Segoe UI, Arial, sans-serif; color:#111827;">
-                        <div style="font-weight:800; font-size:14px; margin-bottom:4px;"></div>
-                        <div style="margin-bottom:6px;"> <span style="font-size:11px; color:#4b5563;">()</span></div>
-                        <div style="font-size:12px; color:#374151; margin-bottom:4px;">📍 , </div>
-                        <div style="font-size:12px; margin-bottom:8px;"></div>
-                        <a href="car.html?id=" style="display:inline-block; width:100%; text-align:center; padding:6px 10px; border-radius:7px; background:#eab308; color:#111827; font-weight:700; font-size:12px; text-decoration:none;">
+                        <div style="font-weight:800; font-size:14px; margin-bottom:4px;">${window.escapeHtml(car.name)}</div>
+                        <div style="margin-bottom:6px;">${window.renderRuPlate(car.plate, false)} <span style="font-size:11px; color:#4b5563;">(${window.escapeHtml(car.category)})</span></div>
+                        <div style="font-size:12px; color:#374151; margin-bottom:4px;">📍 ${window.escapeHtml(car.zoneTitle)}, ${window.escapeHtml(car.address)}</div>
+                        <div style="font-size:12px; margin-bottom:8px;">${statusText}</div>
+                        <a href="car.html?id=${car.id}" style="display:inline-block; width:100%; text-align:center; padding:6px 10px; border-radius:7px; background:#eab308; color:#111827; font-weight:700; font-size:12px; text-decoration:none;">
                             Открыть карточку авто →
                         </a>
                     </div>
-                ;
+                `;
 
                 const marker = L.marker([car.lat, car.lng], { icon }).addTo(leafletMap).bindPopup(popupHtml);
                 markerByPlate.set(window.normalizePlate(car.plate), marker);
@@ -304,15 +304,15 @@
             if (!list.some(z => z.id === activeZoneId) && list.length) activeZoneId = list[0].id;
             const active = list.find(z => z.id === activeZoneId) || list[0];
 
-            document.getElementById('zoneList').innerHTML = list.map(z => 
-                <div class="zone-item " onclick="selectZone('')">
+            document.getElementById('zoneList').innerHTML = list.map(z => `
+                <div class="zone-item ${z.id === active?.id ? 'active' : ''}" onclick="selectZone('${z.id}')">
                     <div>
-                        <strong></strong>
-                        <div style="font-size:0.78rem; color:var(--text-muted);"></div>
+                        <strong>${window.escapeHtml(z.title)}</strong>
+                        <div style="font-size:0.78rem; color:var(--text-muted);">${window.escapeHtml(z.badge)}</div>
                     </div>
-                    <span style="color:var(--gold); font-weight:700; font-size:0.85rem;"> авто</span>
+                    <span style="color:var(--gold); font-weight:700; font-size:0.85rem;">${z.cars.length} авто</span>
                 </div>
-            ).join('');
+            `).join('');
 
             if (active) {
                 if (leafletMap && flyToActive) {
@@ -322,13 +322,13 @@
                 document.getElementById('selectedBadge').textContent = active.badge;
                 document.getElementById('selectedTitle').textContent = active.title;
                 document.getElementById('selectedDesc').textContent = active.desc;
-                document.getElementById('selectedCarsCount').textContent = ${active.cars.length} авто в зоне;
+                document.getElementById('selectedCarsCount').textContent = `${active.cars.length} авто в зоне`;
                 document.getElementById('selectedParking').textContent = active.parking;
-                document.getElementById('zoneCatalogLink').href = catalog.html?zone=;
+                document.getElementById('zoneCatalogLink').href = `catalog.html?zone=${active.id}`;
 
-                document.getElementById('selectedCarsChips').innerHTML = active.cars.map(c => 
-                    <a class="zone-car-chip" href="car.html?id="> • </a>
-                ).join('');
+                document.getElementById('selectedCarsChips').innerHTML = active.cars.map(c => `
+                    <a class="zone-car-chip" href="car.html?id=${c.id}">${window.escapeHtml(c.name)} • ${window.escapeHtml(c.plate)}</a>
+                `).join('');
             }
         }
 
@@ -362,11 +362,10 @@
 
             const foundCar = allUnits.find(item => window.normalizePlate(item.plate) === q);
             if (!foundCar) {
-                resBox.innerHTML = <span style="color:var(--danger); font-weight:700;">Машина с госномером «» не найдена в автопарке из 39 автомобилей.</span>;
+                resBox.innerHTML = `<span style="color:var(--danger); font-weight:700;">Машина с госномером «${window.escapeHtml(q)}» не найдена в автопарке из 39 автомобилей.</span>`;
                 return;
             }
 
-            // Наводим карту прямо на найденную машину и открываем её метку
             const marker = markerByPlate.get(q);
             if (leafletMap && marker) {
                 leafletMap.flyTo([foundCar.lat, foundCar.lng], 15, { duration: 0.7 });
@@ -382,22 +381,22 @@
             const isOwnBooking = Boolean(activeBooking && curEmail && activeBooking.driverEmail && activeBooking.driverEmail.toLowerCase() === curEmail);
 
             if (isOwnBooking) {
-                resBox.innerHTML = 
-                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong></strong> ()  <span>• , </span></div>
-                    <div style="margin-top:8px; color:var(--success); font-weight:700;">Статус: В ВАШЕЙ АРЕНДЕ (заказ , оформлен )</div>
+                resBox.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong>${window.escapeHtml(foundCar.name)}</strong> (${window.escapeHtml(foundCar.category)}) ${window.renderRuPlate(foundCar.plate, false)} <span>• ${window.escapeHtml(foundCar.zoneTitle)}, ${window.escapeHtml(foundCar.address)}</span></div>
+                    <div style="margin-top:8px; color:var(--success); font-weight:700;">Статус: В ВАШЕЙ АРЕНДЕ (заказ ${window.escapeHtml(activeBooking.id)}, оформлен ${window.escapeHtml(activeBooking.createdAt)})</div>
                     <div style="margin-top:10px;"><a href="profile.html" class="btn btn--primary btn--sm">Открыть в кабинете</a></div>
-                ;
+                `;
             } else if (activeBooking) {
-                resBox.innerHTML = 
-                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong></strong> ()  <span>• , </span></div>
-                    <div style="margin-top:8px; color:var(--danger); font-weight:700;">Статус: В АРЕНДЕ (заказ , оформлен )</div>
-                ;
+                resBox.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong>${window.escapeHtml(foundCar.name)}</strong> (${window.escapeHtml(foundCar.category)}) ${window.renderRuPlate(foundCar.plate, false)} <span>• ${window.escapeHtml(foundCar.zoneTitle)}, ${window.escapeHtml(foundCar.address)}</span></div>
+                    <div style="margin-top:8px; color:var(--danger); font-weight:700;">Статус: В АРЕНДЕ (заказ ${window.escapeHtml(activeBooking.id)}, оформлен ${window.escapeHtml(activeBooking.createdAt)})</div>
+                `;
             } else {
-                resBox.innerHTML = 
-                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong></strong> ()  <span>• , </span></div>
-                    <div style="margin-top:8px; color:var(--success); font-weight:700;">Статус: СВОБОДНА И ДОСТУПНА ДЛЯ АРЕНДЫ ( ₽/мин •  ₽/час)</div>
-                    <div style="margin-top:10px;"><a href="car.html?id=" class="btn btn--primary btn--sm">Перейти к бронированию</a></div>
-                ;
+                resBox.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><strong>${window.escapeHtml(foundCar.name)}</strong> (${window.escapeHtml(foundCar.category)}) ${window.renderRuPlate(foundCar.plate, false)} <span>• ${window.escapeHtml(foundCar.zoneTitle)}, ${window.escapeHtml(foundCar.address)}</span></div>
+                    <div style="margin-top:8px; color:var(--success); font-weight:700;">Статус: СВОБОДНА И ДОСТУПНА ДЛЯ АРЕНДЫ (${foundCar.priceMin} ₽/мин • ${foundCar.priceHour} ₽/час)</div>
+                    <div style="margin-top:10px;"><a href="car.html?id=${foundCar.id}" class="btn btn--primary btn--sm">Перейти к бронированию</a></div>
+                `;
             }
         });
 

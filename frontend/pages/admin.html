@@ -3,6 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function() {
+            var t = localStorage.getItem('melldrive_theme');
+            if (!t) {
+                var m = document.cookie.match(/(?:^|;\s*)melldrive_theme=(light|dark)/);
+                if (m) t = m[1];
+            }
+            if (t === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+                document.documentElement.style.colorScheme = 'light';
+                document.documentElement.style.backgroundColor = '#f3f5f9';
+            }
+        })();
+    </script>
     <title>Админ-панель — MELLDRIVE</title>
     <link rel="stylesheet" href="../assets/css/main.css">
     <style>
@@ -74,46 +88,37 @@
         }
         .toast-banner.show { display: block; }
     </style>
+    <script>
+        (function() {
+            try {
+                const s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                const isAdmin = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                if (!isAdmin) {
+                    window.location.replace('login.html');
+                }
+            } catch (e) {
+                window.location.replace('login.html');
+            }
+        })();
+    </script>
 </head>
 <body>
-    <div id="adminAuthOverlay" style="position:fixed; inset:0; background:var(--bg-main); display:flex; align-items:center; justify-content:center; padding:20px; z-index:9999;">
-        <div style="width:100%; max-width:420px; background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius); padding:28px;">
-            <a href="../index.html" class="logo" style="justify-content:center; margin-bottom:16px;"><span class="logo__highlight">MELL</span>DRIVE <small style="font-size:0.75rem; color:var(--gold); margin-left:6px;">ADMIN</small></a>
-            <h2 style="font-size:1.35rem; text-align:center; margin-bottom:8px;">Вход в панель администратора</h2>
-            <p style="font-size:0.82rem; color:var(--text-muted); text-align:center; margin-bottom:16px;">
-                Доступ для сотрудников • Логин: <code>admin@melldrive.ru</code> / Пароль: <code>admin123</code>
-            </p>
-            <form id="adminLoginForm" style="display:grid; gap:13px;">
-                <label>Логин администратора
-                    <input type="text" id="adminLoginInput" required value="admin@melldrive.ru" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1.5px solid var(--border);">
-                </label>
-                <label>Пароль
-                    <input type="password" id="adminPassInput" required placeholder="admin123" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1.5px solid var(--border);">
-                </label>
-                <p id="adminAuthErr" style="display:none; color:var(--danger); font-size:0.86rem; margin:0;"></p>
-                <button type="submit" class="btn btn--primary btn--block">Войти в админку</button>
-            </form>
-            <p style="margin-top:14px; text-align:center; font-size:0.88rem;">
-                <a href="../index.html" style="color:var(--gold);">← Вернуться на главную</a>
-            </p>
-        </div>
-    </div>
-
     <header class="header">
         <div class="container header__container">
             <a href="../index.html" class="logo"><span class="logo__highlight">MELL</span>DRIVE <small style="font-size:0.75rem; color:var(--gold); margin-left:6px;">ADMIN</small></a>
             <nav class="nav" id="mainNav">
                 <ul class="nav__list">
-                    <li><a href="../index.html" class="nav__link">На сайт</a></li>
+                    <li><a href="../index.html" class="nav__link">Главная</a></li>
                     <li><a href="catalog.html" class="nav__link">Автопарк</a></li>
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
+                    <li><a href="profile.html" class="nav__link">Кабинет</a></li>
                     <li><a href="admin.html" class="nav__link active">Админка</a></li>
                     <li><a href="ui-kit.html" class="nav__link">UI-кит</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
-                <button type="button" class="btn btn--outline btn--sm" id="adminLogoutBtn">Выйти из админки</button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
+                <button type="button" class="btn btn--outline btn--sm" onclick="window.mellLogout()">Выйти</button>
             </div>
         </div>
     </header>
@@ -121,7 +126,7 @@
     <main class="section">
         <div class="container">
             <h1 class="section__title">Панель администратора</h1>
-            <p class="section__subtitle">Единое управление автопарком (синхронизировано с главной, каталогом, картой и бронированием)</p>
+            <p class="section__subtitle">Вы вошли в аккаунт администратора (<strong style="color:var(--gold);">admin@melldrive.ru</strong>)</p>
 
             <div class="toast-banner" id="adminToast"></div>
 
@@ -134,7 +139,7 @@
 
             <div class="admin-panel-box">
                 <div class="panel-head">
-                    <h3 style="margin:0;">Добавить модель в автопарк (сразу 3 авто с госномерами)</h3>
+                    <h3 style="margin:0;">Добавить модель в автопарк (все поля обязательны)</h3>
                 </div>
                 <form class="add-car-grid" id="adminAddCarForm">
                     <label>Марка и модель *
@@ -161,7 +166,7 @@
                         <input class="edit-input" type="number" id="admCarDay" step="1" min="1" required placeholder="Например: 38000">
                     </label>
                     <label>Госномера (через запятую) *
-                        <input class="edit-input" type="text" id="admCarPlates" required placeholder="А901МД77, В902МД190, Е903МД777">
+                        <input class="edit-input" type="text" id="admCarPlates" required placeholder="А901МР77, В902МР190, Е903МР777">
                     </label>
                     <label>Путь или URL фото *
                         <input class="edit-input" type="text" id="admCarImg" required placeholder="assets/img/cars/zeekr.jpg">
@@ -172,7 +177,7 @@
 
             <div class="admin-panel-box">
                 <div class="panel-head">
-                    <h3 style="margin:0;">Автопарк и тарифы (13 моделей по 3 шт.)</h3>
+                    <h3 style="margin:0;">Автопарк и тарифы</h3>
                     <button type="button" class="btn btn--outline btn--sm" id="resetFleetBtn">Сбросить парк к базовым 13 моделям</button>
                 </div>
                 <table>
@@ -184,7 +189,7 @@
                             <th>₽/мин</th>
                             <th>₽/час</th>
                             <th>₽/день</th>
-                            <th>Госномера (3 шт.)</th>
+                            <th>Госномера</th>
                             <th>Действия</th>
                         </tr>
                     </thead>
@@ -200,7 +205,7 @@
                             <th>№ Заказа</th>
                             <th>Авто и госномер</th>
                             <th>Водитель</th>
-                            <th>Тариф и опции</th>
+                            <th>Тариф и оплата</th>
                             <th>Сумма</th>
                             <th>Статус</th>
                         </tr>
@@ -214,7 +219,7 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Автор</th>
+                            <th>Автор и авто</th>
                             <th>Оценка</th>
                             <th>Текст отзыва</th>
                             <th>Статус</th>
@@ -227,8 +232,8 @@
 
             <div class="admin-panel-box">
                 <div class="panel-head">
-                    <h3 style="margin:0;">Локальная база аккаунтов (без демо-учёток)</h3>
-                    <button type="button" class="btn btn--danger btn--sm" id="clearAccountsDbBtn">Полностью очистить базу аккаунтов</button>
+                    <h3 style="margin:0;">Локальная база аккаунтов водителей</h3>
+                    <button type="button" class="btn btn--danger btn--sm" id="clearAccountsDbBtn">Полностью очистить базу водителей</button>
                 </div>
                 <table>
                     <thead>
@@ -247,16 +252,52 @@
         </div>
     </main>
 
+    <footer class="footer">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p style="margin:0 0 10px;">Панель управления автопарком, тарифами и заказами MELLDRIVE.</p>
+                </div>
+                <div class="footer__col">
+                    <h4>Навигация</h4>
+                    <ul class="footer__links">
+                        <li><a href="../index.html">Главная</a></li>
+                        <li><a href="catalog.html">Каталог автопарка</a></li>
+                        <li><a href="map.html">Карта автомобилей и зон</a></li>
+                        <li><a href="../index.html#faq">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Классы и оплата</h4>
+                    <ul class="footer__links">
+                        <li><a href="catalog.html?cat=%D0%AD%D0%BA%D0%BE%D0%BD%D0%BE%D0%BC">Эконом — от 6 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%9A%D0%BE%D0%BC%D1%84%D0%BE%D1%80%D1%82">Комфорт — от 11 ₽/мин</a></li>
+                        <li><a href="catalog.html?cat=%D0%A1%D1%83%D0%BF%D1%80%D0%B8%D0%BC">Суприм — от 35 ₽/мин</a></li>
+                        <li><a href="map.html">Оплата картой и через СБП</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Инструменты</h4>
+                    <ul class="footer__links">
+                        <li><a href="admin.html">Админ-панель</a></li>
+                        <li><a href="ui-kit.html">UI-кит системы</a></li>
+                        <li><a href="profile.html">Профиль администратора</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>© 2026 MELLDRIVE • Административный контур</span>
+                <span>Москва и Московская область</span>
+            </div>
+        </div>
+    </footer>
+
     <script src="../assets/js/fleet-data.js"></script>
     <script>
-        const ADMIN_SESSION_KEY = 'melldrive_admin_session_v1';
         const BOOKINGS_KEY = 'melldrive_bookings_v1';
         const REVIEWS_KEY = 'melldrive_reviews_v1';
         const DB_KEY = 'melldrive_accounts_db_v1';
-        const SESSION_KEY = 'melldrive_active_session_v1';
-
-        const ADMIN_LOGIN = 'admin@melldrive.ru';
-        const ADMIN_PASS = 'admin123';
 
         function showToast(msg) {
             const el = document.getElementById('adminToast');
@@ -265,17 +306,6 @@
             el.classList.add('show');
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
-        }
-
-        function checkAdminAuth() {
-            const overlay = document.getElementById('adminAuthOverlay');
-            let isAuthed = false;
-            try {
-                const s = JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY) || 'null');
-                isAuthed = Boolean(s && s.isAdmin === true);
-            } catch (e) {}
-            if (overlay) overlay.style.display = isAuthed ? 'none' : 'flex';
-            return isAuthed;
         }
 
         function saveModelRow(idx) {
@@ -297,7 +327,7 @@
             models[idx] = { ...models[idx], name, category, specs, priceMin, priceHour, priceDay, plates };
             window.saveMellModels(models);
             renderAll();
-            showToast(`Модель «${name}» и её тарифы сохранены для всех страниц сайта.`);
+            showToast(`Модель «${name}» и её тарифы сохранены.`);
         }
 
         function deleteModelRow(idx) {
@@ -360,7 +390,7 @@
                 const raw = localStorage.getItem(DB_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) return parsed.filter(a => a && a.email && a.email.toLowerCase() !== 'demo@melldrive.ru');
+                    if (Array.isArray(parsed)) return parsed.filter(a => a && a.email);
                 }
             } catch (e) {}
             return [];
@@ -404,10 +434,10 @@
                 : list.map((b, idx) => `
                     <tr>
                         <td><strong>${window.escapeHtml(b.id)}</strong><br><small style="color:var(--text-muted);">${window.escapeHtml(b.createdAt)}</small></td>
-                        <td>${window.escapeHtml(b.carName)}<br><small style="color:var(--gold);">${window.escapeHtml(b.plate || '—')}</small></td>
+                        <td>${window.escapeHtml(b.carName)}<br>${b.plate ? window.renderRuPlate(b.plate, false) : ''}</td>
                         <td>${window.escapeHtml(b.driverEmail || '—')}</td>
-                        <td>${window.escapeHtml(b.tariff)} (${window.escapeHtml(b.options)})</td>
-                        <td><strong style="color:var(--gold);">${(b.isMinuteTariff && b.status === 'Активна' ? window.calcLiveMinuteBooking(b, Date.now()).total : Number(b.total)).toLocaleString('ru-RU')} ₽</strong>${b.isMinuteTariff && b.status === 'Активна' ? '<br><small style="color:var(--success);">идёт счётчик</small>' : ''}</td>
+                        <td>${window.escapeHtml(b.tariff)} (${window.escapeHtml(b.options)})<br><small style="color:var(--gold);">${window.escapeHtml(b.paymentMethod || 'Банковская карта')}</small></td>
+                        <td><strong style="color:var(--gold);">${(b.isMinuteTariff && b.status === 'Активна' ? window.calcLiveMinuteBooking(b, Date.now()).total : Number(b.total)).toLocaleString('ru-RU')} ₽</strong></td>
                         <td>
                             <select class="status-select" onchange="updateStatus(${idx}, this.value)">
                                 <option value="Активна" ${b.status === 'Активна' ? 'selected' : ''}>Активна</option>
@@ -424,7 +454,7 @@
                 ? '<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">Отзывов пока нет.</td></tr>'
                 : reviews.map((r, idx) => `
                     <tr>
-                        <td><strong>${window.escapeHtml(r.author)}</strong><br><small style="color:var(--text-muted);">${window.escapeHtml(r.date || '')}</small></td>
+                        <td><strong>${window.escapeHtml(r.author)}</strong><br><small style="color:var(--text-muted);">${window.escapeHtml(r.plate || '')} • ${window.escapeHtml(r.date || '')}</small></td>
                         <td>
                             <select id="revRatingEdit_${idx}" class="status-select">
                                 ${[5,4,3,2,1].map(n => `<option value="${n}" ${Number(r.rating) === n ? 'selected' : ''}>${n} ★</option>`).join('')}
@@ -448,7 +478,7 @@
             const accs = getAccountsDb();
             const accBody = document.getElementById('adminAccountsBody');
             accBody.innerHTML = !accs.length
-                ? '<tr><td colspan="6" style="color:var(--text-muted); text-align:center;">База аккаунтов пуста. Зарегистрируйтесь через страницу регистрации.</td></tr>'
+                ? '<tr><td colspan="6" style="color:var(--text-muted); text-align:center;">Зарегистрированных водителей пока нет (администратор: admin@melldrive.ru).</td></tr>'
                 : accs.map(a => `
                     <tr>
                         <td><strong>${window.escapeHtml(a.name)}</strong></td>
@@ -461,47 +491,30 @@
                 `).join('');
         }
 
-        document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const l = document.getElementById('adminLoginInput').value.trim().toLowerCase();
-            const p = document.getElementById('adminPassInput').value.trim();
-            const err = document.getElementById('adminAuthErr');
-
-            if (l === ADMIN_LOGIN && p === ADMIN_PASS) {
-                err.style.display = 'none';
-                localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ isAdmin: true, login: l }));
-                checkAdminAuth();
-                renderAll();
-            } else {
-                err.textContent = 'Неверный логин или пароль администратора.';
-                err.style.display = 'block';
-            }
-        });
-
-        document.getElementById('adminLogoutBtn').addEventListener('click', () => {
-            localStorage.removeItem(ADMIN_SESSION_KEY);
-            checkAdminAuth();
-        });
-
         document.getElementById('adminAddCarForm').addEventListener('submit', (e) => {
             e.preventDefault();
             const name = document.getElementById('admCarName').value.trim();
-            const category = document.getElementById('admCarCat').value;
+            const category = document.getElementById('admCarCat').value.trim();
             const specs = document.getElementById('admCarSpecs').value.trim();
-            const priceMin = Number(document.getElementById('admCarMin').value);
-            const priceHour = Number(document.getElementById('admCarHour').value);
-            const priceDay = Number(document.getElementById('admCarDay').value);
-            const imgInput = document.getElementById('admCarImg').value.trim();
+            const minRaw = document.getElementById('admCarMin').value.trim();
+            const hourRaw = document.getElementById('admCarHour').value.trim();
+            const dayRaw = document.getElementById('admCarDay').value.trim();
             const platesRaw = document.getElementById('admCarPlates').value.trim();
+            const imgInput = document.getElementById('admCarImg').value.trim();
 
-            if (!name || !specs || priceMin <= 0 || priceHour <= 0 || priceDay <= 0) {
-                showToast('Укажите корректные данные и положительные тарифы.');
+            const priceMin = Number(minRaw);
+            const priceHour = Number(hourRaw);
+            const priceDay = Number(dayRaw);
+            const plates = platesRaw.split(',').map(p => window.normalizePlate(p)).filter(Boolean);
+
+            if (!name || !category || !specs || !minRaw || !hourRaw || !dayRaw || !plates.length || !imgInput) {
+                showToast('Заполните все обязательные поля формы.');
                 return;
             }
-            const rnd = Math.floor(100 + Math.random() * 799);
-            const plates = platesRaw
-                ? platesRaw.split(',').map(p => window.normalizePlate(p)).filter(Boolean)
-                : [`А${rnd}МД77`, `В${rnd + 1}МД190`, `Е${rnd + 2}МД777`];
+            if (Number.isNaN(priceMin) || priceMin <= 0 || Number.isNaN(priceHour) || priceHour <= 0 || Number.isNaN(priceDay) || priceDay <= 0) {
+                showToast('Цены должны быть больше нуля.');
+                return;
+            }
 
             const models = window.getMellModels();
             models.push({
@@ -512,31 +525,28 @@
                 priceMin,
                 priceHour,
                 priceDay,
-                img: imgInput || 'assets/img/cars/porsche-911.jpg',
+                img: imgInput,
                 plates
             });
             window.saveMellModels(models);
             e.target.reset();
             renderAll();
-            showToast(`Модель «${name}» (${plates.length} авто) добавлена во весь сайт.`);
+            showToast(`Модель «${name}» (${plates.length} авто) добавлена.`);
         });
 
         document.getElementById('resetFleetBtn').addEventListener('click', () => {
             if (confirm('Вернуть базовые 13 моделей (39 автомобилей) и исходные тарифы?')) {
                 window.resetMellModels();
                 renderAll();
-                showToast('Базовый автопарк (13 моделей / 39 авто) восстановлен.');
+                showToast('Базовый автопарк восстановлен.');
             }
         });
 
-        // Fix BUG-051: полная очистка базы без восстановления демо-учётки
         document.getElementById('clearAccountsDbBtn').addEventListener('click', () => {
-            if (confirm('Полностью очистить локальную базу зарегистрированных аккаунтов?')) {
+            if (confirm('Полностью очистить локальную базу зарегистрированных водителей?')) {
                 localStorage.setItem(DB_KEY, JSON.stringify([]));
-                localStorage.removeItem(SESSION_KEY);
-                document.cookie = 'melldrive_account_cookie=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
                 renderAll();
-                showToast('База аккаунтов полностью очищена (0 записей).');
+                showToast('База водителей очищена (аккаунт администратора сохранён).');
             }
         });
 
@@ -546,12 +556,8 @@
         window.saveReviewEdit = saveReviewEdit;
         window.deleteReview = deleteReview;
 
-        checkAdminAuth();
         renderAll();
     </script>
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-
-
-

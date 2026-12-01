@@ -154,10 +154,10 @@
                 <div class="footer__col">
                     <h4>Классы и оплата</h4>
                     <ul class="footer__links">
-                        <li><a href="pages/catalog.html">Эконом — от 6 ₽/мин</a></li>
-                        <li><a href="pages/catalog.html">Комфорт — от 11 ₽/мин</a></li>
-                        <li><a href="pages/catalog.html">Суприм — от 35 ₽/мин</a></li>
-                        <li><span>Оплата картой и через СБП</span></li>
+                        <li><a href="pages/catalog.html?cat=%D0%AD%D0%BA%D0%BE%D0%BD%D0%BE%D0%BC">Эконом — от 6 ₽/мин</a></li>
+                        <li><a href="pages/catalog.html?cat=%D0%9A%D0%BE%D0%BC%D1%84%D0%BE%D1%80%D1%82">Комфорт — от 11 ₽/мин</a></li>
+                        <li><a href="pages/catalog.html?cat=%D0%A1%D1%83%D0%BF%D1%80%D0%B8%D0%BC">Суприм — от 35 ₽/мин</a></li>
+                        <li><a href="pages/map.html">Оплата картой и через СБП</a></li>
                     </ul>
                 </div>
                 <div class="footer__col">
@@ -193,26 +193,27 @@
                 const freeCount = units.filter(u => !window.getActiveBookingForPlate(u.plate)).length;
                 const safeName = window.escapeHtml(m.name);
                 const safeCat = window.escapeHtml(m.category);
+                const imgSrc = window.resolveCarImgPath(m.img, false);
                 const platesHtml = (m.plates || []).map(p => window.renderRuPlate(p, false)).join('');
 
-                return 
+                return `
                     <article class="car-card">
-                        <div class="car-card__badge"> • свободно  из </div>
-                        <a href="pages/car.html?id=" class="car-card__img-link" aria-label="Открыть ">
-                            <img class="car-card__img" src="" alt="" onerror="window.mellCarPlaceholder(this, '', '')">
+                        <div class="car-card__badge">${safeCat} • свободно ${freeCount} из ${units.length}</div>
+                        <a href="pages/car.html?id=${freeUnit.id}" class="car-card__img-link" aria-label="Открыть ${safeName}">
+                            <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">
                         </a>
                         <div class="car-card__body">
-                            <h3 class="car-card__title"><a href="pages/car.html?id="></a></h3>
-                            <div class="car-card__specs"></div>
-                            <div class="plates-row"></div>
+                            <h3 class="car-card__title"><a href="pages/car.html?id=${freeUnit.id}">${safeName}</a></h3>
+                            <div class="car-card__specs">${window.escapeHtml(m.specs)}</div>
+                            <div class="plates-row">${platesHtml}</div>
                             <div class="car-card__pricing">
-                                <span class="car-card__price"> ₽ / мин •  ₽ / час</span>
-                                <span class="car-card__price-sub">или  ₽ / день</span>
+                                <span class="car-card__price">${Number(m.priceMin)} ₽ / мин • ${Number(m.priceHour).toLocaleString('ru-RU')} ₽ / час</span>
+                                <span class="car-card__price-sub">или ${Number(m.priceDay).toLocaleString('ru-RU')} ₽ / день</span>
                             </div>
-                            <a href="pages/car.html?id=" class="btn btn--primary btn--block" style="margin-top:8px;">Забронировать</a>
+                            <a href="pages/car.html?id=${freeUnit.id}" class="btn btn--primary btn--block" style="margin-top:8px;">Забронировать</a>
                         </div>
                     </article>
-                ;
+                `;
             }).join('');
         }
 
