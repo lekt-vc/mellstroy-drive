@@ -5,7 +5,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'priora',
         name: 'Lada Priora',
         category: 'Эконом',
-        specs: 'МКПП • 1.6 л (98 л.с.) • Кондиционер',
+        specs: 'МКПП • 1.6 л • Кондиционер',
+        mileage: '64 200 км',
+        hp: '98 л.с.',
+        year: '2016 г.',
+        drive: 'Передний',
         priceMin: 9,
         priceHour: 500,
         priceDay: 10000,
@@ -16,7 +20,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'vaz-2107',
         name: 'ВАЗ 2107',
         category: 'Эконом',
-        specs: 'МКПП • Классика • Задний привод',
+        specs: 'МКПП • 1.6 л • Классика',
+        mileage: '89 500 км',
+        hp: '75 л.с.',
+        year: '2011 г.',
+        drive: 'Задний',
         priceMin: 6,
         priceHour: 300,
         priceDay: 7000,
@@ -27,7 +35,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'vaz-2114',
         name: 'ВАЗ 2114',
         category: 'Эконом',
-        specs: 'МКПП • 1.6 л • Передний привод',
+        specs: 'МКПП • 1.6 л • Хэтчбек',
+        mileage: '78 400 км',
+        hp: '81 л.с.',
+        year: '2013 г.',
+        drive: 'Передний',
         priceMin: 8,
         priceHour: 400,
         priceDay: 11000,
@@ -38,7 +50,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'granta-sport',
         name: 'Lada Granta Sport',
         category: 'Эконом',
-        specs: 'МКПП • 118 л.с. • Спорт-подвеска',
+        specs: 'МКПП • 1.6 л • Спорт-подвеска',
+        mileage: '41 800 км',
+        hp: '118 л.с.',
+        year: '2019 г.',
+        drive: 'Передний',
         priceMin: 9,
         priceHour: 500,
         priceDay: 10000,
@@ -49,7 +65,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'rapid',
         name: 'Skoda Rapid',
         category: 'Комфорт',
-        specs: 'АКПП • 1.6 л • Климат-контроль',
+        specs: 'АКПП • 1.6 MPI • Климат-контроль',
+        mileage: '36 900 км',
+        hp: '110 л.с.',
+        year: '2021 г.',
+        drive: 'Передний',
         priceMin: 12,
         priceHour: 600,
         priceDay: 16000,
@@ -61,6 +81,10 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         name: 'Hyundai Solaris',
         category: 'Комфорт',
         specs: 'АКПП • 1.6 л • Подогрев сидений и руля',
+        mileage: '32 400 км',
+        hp: '123 л.с.',
+        year: '2022 г.',
+        drive: 'Передний',
         priceMin: 13,
         priceHour: 700,
         priceDay: 18000,
@@ -71,7 +95,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'haval-jolion',
         name: 'Haval Jolion',
         category: 'Комфорт',
-        specs: 'Робот • 1.5 Turbo • Камеры 360°',
+        specs: 'Робот DCT • 1.5 Turbo • Камеры 360°',
+        mileage: '19 600 км',
+        hp: '143 л.с.',
+        year: '2023 г.',
+        drive: 'Передний',
         priceMin: 12,
         priceHour: 600,
         priceDay: 16000,
@@ -82,7 +110,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'omoda-c5',
         name: 'Omoda C5',
         category: 'Комфорт',
-        specs: 'Вариатор • 1.5 Turbo • Панорама и CarPlay',
+        specs: 'Вариатор CVT • 1.5 Turbo • Панорама и CarPlay',
+        mileage: '15 200 км',
+        hp: '147 л.с.',
+        year: '2024 г.',
+        drive: 'Передний',
         priceMin: 12,
         priceHour: 600,
         priceDay: 16000,
@@ -93,7 +125,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'geely-coolray',
         name: 'Geely Coolray',
         category: 'Комфорт',
-        specs: 'Робот • 150 л.с. • Спорт-режим',
+        specs: 'Робот 7DCT • 1.5 Turbo • Спорт-режим',
+        mileage: '21 700 км',
+        hp: '150 л.с.',
+        year: '2023 г.',
+        drive: 'Передний',
         priceMin: 11,
         priceHour: 550,
         priceDay: 15000,
@@ -104,7 +140,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'audi-rs7',
         name: 'Audi RS7',
         category: 'Суприм',
-        specs: 'АКПП • V8 600 л.с. • Quattro',
+        specs: 'АКПП Tiptronic • 4.0 V8 Biturbo',
+        mileage: '12 800 км',
+        hp: '600 л.с.',
+        year: '2023 г.',
+        drive: 'Полный (Quattro)',
         priceMin: 40,
         priceHour: 2200,
         priceDay: 55000,
@@ -115,7 +155,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'bmw-m8',
         name: 'BMW M8',
         category: 'Суприм',
-        specs: 'АКПП • V8 625 л.с. • M xDrive',
+        specs: 'АКПП M Steptronic • 4.4 V8 TwinTurbo',
+        mileage: '11 400 км',
+        hp: '625 л.с.',
+        year: '2023 г.',
+        drive: 'Полный (M xDrive)',
         priceMin: 40,
         priceHour: 2200,
         priceDay: 55000,
@@ -126,7 +170,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'porsche-911-turbo-s',
         name: 'Porsche 911 Turbo S',
         category: 'Суприм',
-        specs: 'PDK • 650 л.с. • 0–100 за 2.7 с',
+        specs: 'PDK 8-ст. • 3.8 Boxer TwinTurbo • 0–100 за 2.7 с',
+        mileage: '8 900 км',
+        hp: '650 л.с.',
+        year: '2024 г.',
+        drive: 'Полный (AWD)',
         priceMin: 45,
         priceHour: 2600,
         priceDay: 60000,
@@ -137,7 +185,11 @@ window.MELLDRIVE_DEFAULT_MODELS = [
         modelId: 'mercedes-e63-amg',
         name: 'Mercedes E63 AMG',
         category: 'Суприм',
-        specs: 'АКПП • V8 612 л.с. • 4MATIC+',
+        specs: 'AMG Speedshift • 4.0 V8 Biturbo',
+        mileage: '14 500 км',
+        hp: '612 л.с.',
+        year: '2022 г.',
+        drive: 'Полный (4MATIC+)',
         priceMin: 35,
         priceHour: 2000,
         priceDay: 50000,
@@ -237,15 +289,24 @@ window.renderRuPlate = function(plate, large) {
 };
 
 window.getMellModels = function() {
+    const defaultsById = new Map(window.MELLDRIVE_DEFAULT_MODELS.map(d => [d.modelId, d]));
     try {
         const raw = localStorage.getItem(window.MELLDRIVE_MODELS_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length) {
-                return parsed.map(m => ({
-                    ...m,
-                    plates: Array.isArray(m.plates) ? m.plates.map(p => window.normalizePlate(p)) : ['А101МР77']
-                }));
+                return parsed.map(m => {
+                    const def = defaultsById.get(m.modelId) || {};
+                    return {
+                        ...def,
+                        ...m,
+                        mileage: m.mileage || def.mileage || '25 000 км',
+                        hp: m.hp || def.hp || '120 л.с.',
+                        year: m.year || def.year || '2022 г.',
+                        drive: m.drive || def.drive || 'Передний',
+                        plates: Array.isArray(m.plates) ? m.plates.map(p => window.normalizePlate(p)) : ['А101МР77']
+                    };
+                });
             }
         }
     } catch (e) {}
@@ -263,6 +324,29 @@ window.resetMellModels = function() {
 };
 
 window.MELLDRIVE_MODELS = window.getMellModels();
+
+// Всплывающая панель с моделью, характеристиками, пробегом, ЛС, годом и приводом при наведении на карточку
+window.renderCarHoverOverlay = function(m) {
+    const name = window.escapeHtml(m.name || 'Автомобиль');
+    const specs = window.escapeHtml(m.specs || '—');
+    const mileage = window.escapeHtml(m.mileage || '25 000 км');
+    const hp = window.escapeHtml(m.hp || '120 л.с.');
+    const year = window.escapeHtml(m.year || '2022 г.');
+    const drive = window.escapeHtml(m.drive || 'Передний');
+
+    return `
+        <div class="car-hover-specs" aria-hidden="true">
+            <div class="car-hover-specs__title">Модель: ${name}</div>
+            <div class="car-hover-specs__grid">
+                <div class="car-hover-specs__full"><span class="car-hover-specs__lbl">Характеристики:</span> ${specs}</div>
+                <div><span class="car-hover-specs__lbl">Пробег:</span> ${mileage}</div>
+                <div><span class="car-hover-specs__lbl">Мощность:</span> ${hp}</div>
+                <div><span class="car-hover-specs__lbl">Год:</span> ${year}</div>
+                <div><span class="car-hover-specs__lbl">Привод:</span> ${drive}</div>
+            </div>
+        </div>
+    `;
+};
 
 window.resolveCarImgPath = function(src, isSubPage) {
     if (!src) return isSubPage ? '../assets/img/cars/solaris.jpg' : 'assets/img/cars/solaris.jpg';
@@ -293,6 +377,10 @@ window.buildMellFleetUnits = function(isSubPage) {
                 name: m.name,
                 category: m.category,
                 specs: m.specs,
+                mileage: m.mileage,
+                hp: m.hp,
+                year: m.year,
+                drive: m.drive,
                 priceMin: Number(m.priceMin),
                 priceHour: Number(m.priceHour),
                 priceDay: Number(m.priceDay),
@@ -333,7 +421,6 @@ window.getUserActiveBooking = function(email) {
     }
 };
 
-// Очищаем устаревшие/фейковые отзывы без bookingId и plate, чтобы не было чужих или накрученных оценок
 window.getVerifiedReviewsList = function() {
     try {
         const raw = localStorage.getItem('melldrive_reviews_v1');
@@ -350,7 +437,6 @@ window.getVerifiedReviewsList = function() {
     }
 };
 
-// Отзывы строго по конкретной машине (carId И plate)
 window.getCarReviews = function(carId, plate) {
     const normPlate = plate ? window.normalizePlate(plate) : '';
     return window.getVerifiedReviewsList().filter(r =>
@@ -367,7 +453,6 @@ window.getCarRatingStats = function(carId, plate) {
     return { count: matched.length, avg: Number((sum / matched.length).toFixed(1)) };
 };
 
-// Рейтинг конкретной модели в каталоге строго по её госномерам (никакого пересечения с другими моделями!)
 window.getModelAggregateRatingStats = function(modelId) {
     const units = window.buildMellFleetUnits(false).filter(u => u.modelId === modelId);
     const validPlates = new Set(units.map(u => window.normalizePlate(u.plate)));

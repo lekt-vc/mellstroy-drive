@@ -203,7 +203,7 @@
                     <article class="car-card">
                         <div class="car-card__badge">${safeCat} • свободно ${freeCount} из ${units.length}</div>
                         <a href="pages/car.html?id=${freeUnit.id}" class="car-card__img-link" aria-label="Открыть ${safeName}">
-                            <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">
+                            <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">${window.renderCarHoverOverlay(m)}
                         </a>
                         <div class="car-card__body">
                             <h3 class="car-card__title"><a href="pages/car.html?id=${freeUnit.id}">${safeName}</a></h3>
@@ -234,4 +234,5 @@
     <script src="assets/js/theme-session.js"></script>
 </body>
 </html>
+
 
