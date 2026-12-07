@@ -136,7 +136,7 @@
                 email,
                 license,
                 licenseConfirmed: true,
-                passwordHash: window.hashMellPassword(password)
+                passwordEncrypted: window.encryptMellPassword(password)
             });
             localStorage.setItem(DB_KEY, JSON.stringify(db));
             window.location.href = `login.html?registered=1&email=${encodeURIComponent(email)}`;
@@ -144,3 +144,4 @@
     </script>
 </body>
 </html>
+

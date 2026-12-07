@@ -235,7 +235,8 @@
                         db[idx].name = newName;
                         db[idx].phone = newPhone;
                         if (newPass && newPass.length >= 6) {
-                            db[idx].passwordHash = window.hashMellPassword(newPass);
+                            db[idx].passwordEncrypted = window.encryptMellPassword(newPass);
+                            delete db[idx].passwordHash;
                             delete db[idx].password;
                         }
                         localStorage.setItem(DB_KEY, JSON.stringify(db));
@@ -481,3 +482,4 @@
     </script>
 </body>
 </html>
+

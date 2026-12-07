@@ -237,8 +237,19 @@
 
             <div class="admin-panel-box">
                 <div class="panel-head">
-                    <h3 style="margin:0;">Локальная база аккаунтов водителей</h3>
-                    <button type="button" class="btn btn--danger btn--sm" id="clearAccountsDbBtn">Полностью очистить базу водителей</button>
+                    <div>
+                        <h3 style="margin:0;">Локальная зашифрованная база аккаунтов водителей</h3>
+                        <small style="color:var(--text-muted);">Алгоритм: потоковый шифр с 256-битным ключом и случайным IV (формат <code>enc:v1</code>)</small>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <input type="password" id="vaultMasterKeyInput" class="edit-input" style="width:235px;" value="MELLDRIVE_MASTER_2026" placeholder="Мастер-ключ расшифровки" title="Мастер-ключ для расшифровки паролей">
+                        <button type="button" class="btn btn--outline btn--sm" id="exportVaultBtn">Скачать БД (JSON)</button>
+                        <label class="btn btn--outline btn--sm" style="margin:0; cursor:pointer;">
+                            Загрузить БД
+                            <input type="file" id="importVaultInput" accept=".json" style="display:none;">
+                        </label>
+                        <button type="button" class="btn btn--danger btn--sm" id="clearAccountsDbBtn">Очистить базу</button>
+                    </div>
                 </div>
                 <table>
                     <thead>
@@ -246,7 +257,7 @@
                             <th>Имя и фамилия</th>
                             <th>E-mail</th>
                             <th>Телефон</th>
-                            <th>Пароль</th>
+                            <th>Зашифрованный пароль / Расшифровка</th>
                             <th>ВУ (10 цифр)</th>
                             <th>Статус ВУ</th>
                         </tr>
@@ -509,16 +520,25 @@
             const accBody = document.getElementById('adminAccountsBody');
             accBody.innerHTML = !accs.length
                 ? '<tr><td colspan="6" style="color:var(--text-muted); text-align:center;">Зарегистрированных водителей пока нет (администратор: admin@melldrive.ru).</td></tr>'
-                : accs.map(a => `
+                : accs.map((a, idx) => {
+                    const cipherVal = a.passwordEncrypted || a.passwordHash || '(не задан)';
+                    const canDecrypt = Boolean(a.passwordEncrypted);
+                    return `
                     <tr>
                         <td><strong>${window.escapeHtml(a.name)}</strong></td>
                         <td>${window.escapeHtml(a.email)}</td>
                         <td>${window.escapeHtml(a.phone)}</td>
-                        <td><code title="Хэшировано (в продакшене bcrypt)">••••••••</code></td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <code id="accCipher_${idx}" style="max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block;" title="${window.escapeHtml(cipherVal)}">${window.escapeHtml(cipherVal)}</code>
+                                ${canDecrypt ? `<button type="button" class="btn btn--outline btn--sm" id="accDecBtn_${idx}" onclick="toggleDecryptAccount(${idx})">Расшифровать</button>` : ''}
+                            </div>
+                        </td>
                         <td>${window.escapeHtml(a.license || '—')}</td>
                         <td style="color:var(--success);">${a.licenseConfirmed ? 'Подтверждено' : 'Не проверено'}</td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
         }
 
         document.getElementById('adminAddCarForm').addEventListener('submit', (e) => {
@@ -585,6 +605,71 @@
             }
         });
 
+                window.toggleDecryptAccount = function(idx) {
+            const accs = getAccountsDb();
+            const acc = accs[idx];
+            if (!acc || !acc.passwordEncrypted) return;
+            const codeEl = document.getElementById(`accCipher_${idx}`);
+            const btnEl = document.getElementById(`accDecBtn_${idx}`);
+            if (!codeEl || !btnEl) return;
+
+            if (btnEl.dataset.revealed === '1') {
+                codeEl.textContent = acc.passwordEncrypted;
+                codeEl.style.color = '';
+                btnEl.textContent = 'Расшифровать';
+                btnEl.dataset.revealed = '0';
+                return;
+            }
+
+            const key = (document.getElementById('vaultMasterKeyInput')?.value || '').trim();
+            const plain = window.decryptMellPassword(acc.passwordEncrypted, key);
+            if (plain === null) {
+                showToast('Ошибка расшифровки: неверный мастер-ключ!');
+                return;
+            }
+            codeEl.textContent = plain;
+            codeEl.style.color = 'var(--gold)';
+            btnEl.textContent = 'Скрыть';
+            btnEl.dataset.revealed = '1';
+        };
+
+        document.getElementById('exportVaultBtn')?.addEventListener('click', () => {
+            const accs = getAccountsDb();
+            const payload = {
+                database: 'MELLDRIVE_ENCRYPTED_USERS_DB',
+                cipher: 'enc:v1 (256-bit keystream + random 64-bit IV)',
+                exportedAt: new Date().toISOString(),
+                users: accs
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'melldrive_users_db.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`База экспортирована в melldrive_users_db.json (записей: ${accs.length}).`);
+        });
+
+        document.getElementById('importVaultInput')?.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || '{}'));
+                    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.users) ? parsed.users : null);
+                    if (!list) throw new Error('Неверный формат файла БД');
+                    localStorage.setItem(DB_KEY, JSON.stringify(list));
+                    renderAll();
+                    showToast(`Загружено записей из файла БД: ${list.length}.`);
+                } catch (err) {
+                    showToast('Ошибка чтения файла БД: ' + err.message);
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+            e.target.value = '';
+        });
         window.saveModelRow = saveModelRow;
         window.deleteModelRow = deleteModelRow;
         window.updateStatus = updateStatus;
@@ -596,6 +681,7 @@
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
+
 
 
 

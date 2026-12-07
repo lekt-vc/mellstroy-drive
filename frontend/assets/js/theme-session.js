@@ -17,6 +17,65 @@
         return Boolean(sess && sess.loggedIn === true && sess.role === 'admin' && sess.adminToken === ADMIN_TOKEN);
     };
 
+        const MELL_MASTER_KEY = 'MELLDRIVE_MASTER_2026';
+    window.MELL_DB_MASTER_KEY = MELL_MASTER_KEY;
+
+    function keystreamByte(secret, ivHex, index) {
+        const seed = String(secret || '') + '|' + ivHex + '|' + index;
+        let h = 0x811c9dc5;
+        for (let i = 0; i < seed.length; i++) {
+            h ^= seed.charCodeAt(i);
+            h = Math.imul(h, 0x01000193);
+        }
+        h ^= h >>> 16;
+        h = Math.imul(h, 0x85ebca6b);
+        h ^= h >>> 13;
+        h = Math.imul(h, 0xc2b2ae35);
+        h ^= h >>> 16;
+        return (h >>> 0) & 0xff;
+    }
+
+    window.encryptMellPassword = function(plainPassword, customKey) {
+        const secret = customKey || MELL_MASTER_KEY;
+        const ivBytes = new Uint8Array(8);
+        if (window.crypto && window.crypto.getRandomValues) {
+            window.crypto.getRandomValues(ivBytes);
+        } else {
+            for (let i = 0; i < 8; i++) ivBytes[i] = Math.floor(Math.random() * 256);
+        }
+        const ivHex = Array.from(ivBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+        const payload = new TextEncoder().encode('MD::' + String(plainPassword || ''));
+        const cipherBytes = new Uint8Array(payload.length);
+        for (let i = 0; i < payload.length; i++) {
+            cipherBytes[i] = payload[i] ^ keystreamByte(secret, ivHex, i);
+        }
+        let bin = '';
+        for (let i = 0; i < cipherBytes.length; i++) bin += String.fromCharCode(cipherBytes[i]);
+        return 'enc:v1:' + ivHex + ':' + btoa(bin);
+    };
+
+    window.decryptMellPassword = function(cipherStr, customKey) {
+        const secret = customKey || MELL_MASTER_KEY;
+        const raw = String(cipherStr || '').trim();
+        if (!raw.startsWith('enc:v1:')) return null;
+        const parts = raw.split(':');
+        if (parts.length !== 4) return null;
+        const ivHex = parts[2];
+        const b64 = parts[3];
+        try {
+            const bin = atob(b64);
+            const plainBytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) {
+                plainBytes[i] = bin.charCodeAt(i) ^ keystreamByte(secret, ivHex, i);
+            }
+            const decoded = new TextDecoder().decode(plainBytes);
+            if (!decoded.startsWith('MD::')) return null;
+            return decoded.slice(4);
+        } catch (e) {
+            return null;
+        }
+    };
+
     window.hashMellPassword = function(rawPassword) {
         const str = 'MELLDRIVE_SALT_2026::' + String(rawPassword || '');
         let h1 = 0x811c9dc5;
@@ -290,3 +349,4 @@
         initHeaderSnow();
     }
 })();
+

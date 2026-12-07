@@ -104,9 +104,18 @@
                 const emailMatch = acc.email && acc.email.toLowerCase() === idVal;
                 const phoneMatch = idDigits.length >= 10 && acc.phone && acc.phone.replace(/\D/g, '') === idDigits;
                 if (!emailMatch && !phoneMatch) return false;
-                if (acc.passwordHash && acc.passwordHash === pwdHash) return true;
+                if (acc.passwordEncrypted) {
+                    const dec = window.decryptMellPassword(acc.passwordEncrypted);
+                    if (dec !== null && dec === pwdVal) return true;
+                }
+                if (acc.passwordHash && acc.passwordHash === pwdHash) {
+                    acc.passwordEncrypted = window.encryptMellPassword(pwdVal);
+                    delete acc.passwordHash;
+                    migrated = true;
+                    return true;
+                }
                 if (acc.password && acc.password === pwdVal) {
-                    acc.passwordHash = pwdHash;
+                    acc.passwordEncrypted = window.encryptMellPassword(pwdVal);
                     delete acc.password;
                     migrated = true;
                     return true;
@@ -142,3 +151,4 @@
     </script>
 </body>
 </html>
+
