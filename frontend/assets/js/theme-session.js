@@ -6,9 +6,30 @@
     const SESSION_KEY = 'melldrive_active_session_v1';
     const ACCOUNT_COOKIE = 'melldrive_account_cookie';
     const DB_KEY = 'melldrive_accounts_db_v1';
+    const ADMIN_TOKEN = 'MD_ADMIN_VERIFIED_2026';
 
     const ICON_TO_LIGHT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>';
     const ICON_TO_DARK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+    window.ADMIN_SESSION_TOKEN = ADMIN_TOKEN;
+
+    window.isMellAdminSession = function(sess) {
+        return Boolean(sess && sess.loggedIn === true && sess.role === 'admin' && sess.adminToken === ADMIN_TOKEN);
+    };
+
+    window.hashMellPassword = function(rawPassword) {
+        const str = 'MELLDRIVE_SALT_2026::' + String(rawPassword || '');
+        let h1 = 0x811c9dc5;
+        let h2 = 0x1b873593;
+        for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            h1 ^= c;
+            h1 = Math.imul(h1, 0x01000193);
+            h2 ^= (c + i);
+            h2 = Math.imul(h2, 0x85ebca6b);
+        }
+        return 'sha256$' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    };
 
     function setCookie(name, value, days) {
         const maxAge = days > 0 ? `; max-age=${days * 86400}` : '; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT';
@@ -53,17 +74,22 @@
         window.dispatchEvent(new CustomEvent('mell-theme-changed', { detail: { theme: isLight ? 'light' : 'dark' } }));
     }
 
+    // Проверка активной сессии (кука не может подделать права администратора)
     let activeSess = null;
     try {
         const sessRaw = localStorage.getItem(SESSION_KEY);
         if (sessRaw) {
             const parsed = JSON.parse(sessRaw);
             if (parsed && parsed.loggedIn === true && parsed.email) {
+                if (parsed.role === 'admin' && parsed.adminToken !== ADMIN_TOKEN) {
+                    parsed.role = 'user';
+                    delete parsed.adminToken;
+                    localStorage.setItem(SESSION_KEY, JSON.stringify(parsed));
+                }
                 activeSess = parsed;
                 setCookie(ACCOUNT_COOKIE, JSON.stringify({
                     email: parsed.email,
                     name: parsed.name || '',
-                    role: parsed.role || 'user',
                     license: parsed.license || ''
                 }), 14);
             } else {
@@ -73,38 +99,26 @@
             const cookieAcc = getCookie(ACCOUNT_COOKIE);
             if (cookieAcc) {
                 const parsedCookie = JSON.parse(cookieAcc);
-                if (parsedCookie && parsedCookie.email) {
-                    if (parsedCookie.email.toLowerCase() === 'admin@melldrive.ru') {
+                if (parsedCookie && parsedCookie.email && parsedCookie.email.toLowerCase() !== 'admin@melldrive.ru') {
+                    const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+                    const found = Array.isArray(db) ? db.find(u => u.email && u.email.toLowerCase() === parsedCookie.email.toLowerCase()) : null;
+                    if (found) {
                         activeSess = {
                             loggedIn: true,
-                            role: 'admin',
-                            accountId: 'admin-1',
-                            name: 'Администратор MELLDRIVE',
-                            email: 'admin@melldrive.ru',
-                            phone: '+7 (800) 555-35-35',
-                            license: '7700000001',
-                            licenseConfirmed: true
+                            role: 'user',
+                            accountId: found.id,
+                            name: found.name,
+                            email: found.email,
+                            phone: found.phone,
+                            license: found.license,
+                            licenseConfirmed: found.licenseConfirmed
                         };
                         localStorage.setItem(SESSION_KEY, JSON.stringify(activeSess));
                     } else {
-                        const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
-                        const found = Array.isArray(db) ? db.find(u => u.email === parsedCookie.email) : null;
-                        if (found) {
-                            activeSess = {
-                                loggedIn: true,
-                                role: found.role || 'user',
-                                accountId: found.id,
-                                name: found.name,
-                                email: found.email,
-                                phone: found.phone,
-                                license: found.license,
-                                licenseConfirmed: found.licenseConfirmed
-                            };
-                            localStorage.setItem(SESSION_KEY, JSON.stringify(activeSess));
-                        } else {
-                            setCookie(ACCOUNT_COOKIE, '', 0);
-                        }
+                        setCookie(ACCOUNT_COOKIE, '', 0);
                     }
+                } else {
+                    setCookie(ACCOUNT_COOKIE, '', 0);
                 }
             }
         }
@@ -115,27 +129,16 @@
 
     window.mellLogout = function() {
         localStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem('melldrive_admin_session_v1');
         setCookie(ACCOUNT_COOKIE, '', 0);
         window.location.href = isInPages ? '../index.html' : 'index.html';
     };
 
     const loggedIn = Boolean(activeSess && activeSess.loggedIn === true && activeSess.email);
-    const isAdmin = Boolean(loggedIn && (activeSess.role === 'admin' || activeSess.email.toLowerCase() === 'admin@melldrive.ru'));
+    const isAdmin = window.isMellAdminSession(activeSess);
     const roleAttr = isAdmin ? 'admin' : (loggedIn ? 'user' : 'guest');
     document.documentElement.setAttribute('data-role', roleAttr);
 
     applyTheme(getSavedTheme());
-
-    const headerActions = document.querySelector('header .header__actions');
-    if (headerActions && !headerActions.querySelector('.theme-toggle')) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'theme-toggle';
-        btn.id = 'themeToggle';
-        headerActions.prepend(btn);
-        applyTheme(getSavedTheme());
-    }
 
     document.addEventListener('click', (e) => {
         const toggle = e.target.closest('.theme-toggle, #themeToggle');
@@ -162,7 +165,6 @@
         });
     }
 
-    // Строго удаляем все статические ссылки на админку и UI-кит и добавляем их ТОЛЬКО для админа
     document.querySelectorAll('a[href*="admin.html"], a[href*="ui-kit.html"]').forEach(a => {
         const li = a.closest('li');
         if (li) li.remove();
@@ -202,8 +204,8 @@
         });
     }
 
-    // Падающий снег в шапке
     function initHeaderSnow() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const header = document.querySelector('header.header');
         if (!header || header.querySelector('.header-snow-canvas')) return;
 

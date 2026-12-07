@@ -290,39 +290,16 @@ window.renderRuPlate = function(plate, large) {
 
 window.getMellModels = function() {
     const defaultsById = new Map(window.MELLDRIVE_DEFAULT_MODELS.map(d => [d.modelId, d]));
-    const legacySpecsMap = {
-        'МКПП • 1.6 л (98 л.с.) • Кондиционер': 'МКПП • 1.6 л • Кондиционер',
-        'МКПП • Классика • Задний привод': 'МКПП • 1.6 л • Карбюратор / Классика',
-        'МКПП • 1.6 л • Передний привод': 'МКПП • 1.6 л • Бортовой компьютер',
-        'МКПП • 1.6 л • Подогрев сидений': 'МКПП • 1.6 л • Подогрев сидений',
-        'МКПП • 118 л.с. • Спорт-подвеска': 'МКПП • 1.6 л • Спорт-подвеска',
-        'АКПП • 1.6 л • Климат-контроль': 'АКПП • 1.6 MPI • Климат-контроль',
-        'Робот • 1.5 Turbo • Камеры 360°': 'Робот DCT • 1.5 Turbo • Камеры 360°',
-        'Вариатор • 1.5 Turbo • Панорама и CarPlay': 'Вариатор CVT • 1.5 Turbo • Панорама и CarPlay',
-        'Робот • 150 л.с. • Спорт-режим': 'Робот 7DCT • 1.5 Turbo • Спорт-режим',
-        'АКПП • V8 600 л.с. • Quattro': 'АКПП Tiptronic • 4.0 V8 Biturbo • Пневмоподвеска',
-        'АКПП • V8 625 л.с. • M xDrive': 'АКПП M Steptronic • 4.4 V8 TwinTurbo • Карбон-пакет',
-        'PDK • 650 л.с. • 0–100 за 2.7 с': 'PDK 8-ст. • 3.8 Boxer TwinTurbo • 0–100 за 2.7 с',
-        'АКПП • V8 612 л.с. • 4MATIC+': 'AMG Speedshift • 4.0 V8 Biturbo • Режим Drift'
-    };
-
     try {
         const raw = localStorage.getItem(window.MELLDRIVE_MODELS_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length) {
-                let migrated = false;
-                const result = parsed.map(m => {
+                return parsed.map(m => {
                     const def = defaultsById.get(m.modelId) || {};
-                    let cleanSpecs = m.specs || def.specs || '';
-                    if (legacySpecsMap[cleanSpecs]) {
-                        cleanSpecs = legacySpecsMap[cleanSpecs];
-                        migrated = true;
-                    }
                     return {
                         ...def,
                         ...m,
-                        specs: cleanSpecs,
                         mileage: m.mileage || def.mileage || '25 000 км',
                         hp: m.hp || def.hp || '120 л.с.',
                         year: m.year || def.year || '2022 г.',
@@ -330,10 +307,6 @@ window.getMellModels = function() {
                         plates: Array.isArray(m.plates) ? m.plates.map(p => window.normalizePlate(p)) : ['А101МР77']
                     };
                 });
-                if (migrated) {
-                    window.saveMellModels(result);
-                }
-                return result;
             }
         }
     } catch (e) {}
@@ -392,22 +365,23 @@ window.resolveCarImgPath = function(src, isSubPage) {
     return src.replace(/^\.\.\//, '');
 };
 
+// Стабильные ID автомобилей: modelId + номер экземпляра (не сдвигаются при удалении/сортировке моделей)
 window.buildMellFleetUnits = function(isSubPage) {
     const models = window.getMellModels();
     const zones = window.MELLDRIVE_ZONE_POINTS;
     const units = [];
-    let idCounter = 1;
+    let geoSeq = 0;
 
     models.forEach(m => {
         const plates = Array.isArray(m.plates) && m.plates.length ? m.plates : ['А101МР77'];
         plates.forEach((plate, copyIdx) => {
-            const idxZero = idCounter - 1;
-            const zone = zones[idxZero % zones.length];
-            const spotIdx = Math.floor(idxZero / zones.length) % zone.spots.length;
+            const zone = zones[geoSeq % zones.length];
+            const spotIdx = Math.floor(geoSeq / zones.length) % zone.spots.length;
             const spot = zone.spots[spotIdx];
+            geoSeq++;
 
             units.push({
-                id: idCounter++,
+                id: `${m.modelId}-${copyIdx + 1}`,
                 modelId: m.modelId,
                 copyNumber: copyIdx + 1,
                 plate: window.normalizePlate(plate),
@@ -478,8 +452,7 @@ window.getCarReviews = function(carId, plate) {
     const normPlate = plate ? window.normalizePlate(plate) : '';
     return window.getVerifiedReviewsList().filter(r =>
         r.status === 'Опубликован' &&
-        String(r.carId) === String(carId) &&
-        (!normPlate || window.normalizePlate(r.plate) === normPlate)
+        (String(r.carId) === String(carId) || (normPlate && window.normalizePlate(r.plate) === normPlate))
     );
 };
 
@@ -527,53 +500,6 @@ window.mellCarPlaceholder = function(imgEl, title, category) {
     imgEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
 
-window.formatDurationHms = function(totalSeconds) {
-    const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = sec % 60;
-    const pad = n => String(n).padStart(2, '0');
-    return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-};
-
-window.calcLiveMinuteBooking = function(booking, nowMs) {
-    if (!booking || !booking.isMinuteTariff) {
-        return {
-            isMinute: false,
-            total: Number(booking && booking.total) || 0,
-            elapsedSec: 0,
-            billedMinutes: 0,
-            formattedTime: ''
-        };
-    }
-
-    const start = Number(booking.startedAtMs) || Date.now();
-    const isFinished = booking.status !== 'Активна';
-    const end = isFinished
-        ? (Number(booking.endedAtMs) || start)
-        : (Number(nowMs) || Date.now());
-
-    const elapsedSec = Math.max(0, Math.floor((end - start) / 1000));
-    const billedMinutes = isFinished && booking.billedMinutes
-        ? Number(booking.billedMinutes)
-        : Math.max(1, Math.ceil(elapsedSec / 60));
-
-    const rateMin = Number(booking.priceMin) || 0;
-    const extras = Number(booking.extrasCost) || 0;
-    let total = billedMinutes * rateMin + extras;
-
-    if (booking.promoCode === 'MELL10') total = total * 0.9;
-    if (booking.promoCode === 'START300') total = Math.max(0, total - 300);
-
-    return {
-        isMinute: true,
-        total: Math.round(total),
-        elapsedSec,
-        billedMinutes,
-        formattedTime: window.formatDurationHms(elapsedSec)
-    };
-};
-
 window.finalizeBookingRecord = function(booking, newStatus) {
     if (!booking) return booking;
     if (booking.isMinuteTariff && booking.status === 'Активна' && newStatus !== 'Активна') {
@@ -589,6 +515,3 @@ window.finalizeBookingRecord = function(booking, newStatus) {
     booking.status = newStatus;
     return booking;
 };
-
-
-

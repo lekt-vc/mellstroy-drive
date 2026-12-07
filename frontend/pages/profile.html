@@ -17,7 +17,7 @@
             }
             try {
                 var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
-                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                var isAdm = Boolean(s && s.loggedIn === true && s.role === 'admin' && s.adminToken === 'MD_ADMIN_VERIFIED_2026');
                 document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
             } catch (e) {
                 document.documentElement.setAttribute('data-role', 'guest');
@@ -69,6 +69,11 @@
             font-family: inherit;
             font-size: 0.88rem;
         }
+        .edit-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
     </style>
     <script>
         (function() {
@@ -94,10 +99,10 @@
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
                     <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link active">Кабинет</a></li>
-                    </ul>
+                </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
                 <button type="button" class="btn btn--outline btn--sm" id="logoutBtn" onclick="window.mellLogout()">Выйти</button>
             </div>
         </div>
@@ -106,16 +111,38 @@
     <main class="section">
         <div class="container">
             <h1 class="section__title">Личный кабинет водителя</h1>
-            <p class="section__subtitle">Активный профиль и управление вашими арендами</p>
+            <p class="section__subtitle">Управление профилем, паролем и вашими бронированиями</p>
 
-            <div class="car-card" style="padding:24px 26px; margin-bottom:28px; display:grid; gap:10px;">
-                <h3 id="driverProfileTitle" style="margin:0; font-size:1.25rem;">Профиль водителя</h3>
-                <p id="driverProfileContacts" style="color:var(--text-muted); font-size:0.92rem; margin:0;"></p>
-                <p id="driverLicenseInfo" style="color:var(--success); font-size:0.9rem; margin:0;"></p>
+            <div class="profile-grid-top">
+                <div class="profile-box">
+                    <h3 id="driverProfileTitle" class="profile-box__title">Профиль водителя</h3>
+                    <p id="driverProfileContacts" class="profile-box__meta"></p>
+                    <p id="driverLicenseInfo" class="profile-box__license"></p>
+                    <p class="profile-box__meta">Правило поминутной тарификации: минимум 1 минута, округление времени вверх до целой минуты.</p>
+                </div>
+
+                <div class="profile-box">
+                    <h3 class="profile-box__title">Редактирование данных и пароля</h3>
+                    <form id="profileEditForm" class="form-stack">
+                        <div class="edit-row-2">
+                            <label class="form-field">Имя и фамилия
+                                <input class="form-input" type="text" id="editProfName" required>
+                            </label>
+                            <label class="form-field">Телефон
+                                <input class="form-input" type="tel" id="editProfPhone" required>
+                            </label>
+                        </div>
+                        <label class="form-field">Новый пароль (оставьте пустым, чтобы не менять)
+                            <input class="form-input" type="password" id="editProfNewPass" minlength="6" placeholder="Минимум 6 символов">
+                        </label>
+                        <p id="profEditMsg" class="hidden"></p>
+                        <button type="submit" class="btn btn--primary btn--sm">Сохранить изменения</button>
+                    </form>
+                </div>
             </div>
 
-            <h2 style="font-size:1.4rem; margin:0 0 18px 0;">Мои бронирования</h2>
-            <div id="myBookingsList" class="cars-grid" style="grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));"></div>
+            <h2 class="bookings-heading">Мои бронирования</h2>
+            <div id="myBookingsList" class="bookings-grid"></div>
         </div>
     </main>
 
@@ -123,9 +150,9 @@
         <div class="container">
             <div class="footer__grid">
                 <div class="footer__col">
-                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
-                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью.</p>
-                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
+                    <a href="../index.html" class="logo"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p>Круглосуточный каршеринг по Москве и ближайшему Подмосковью.</p>
+                    <div>Поддержка 24/7: <strong>8 (800) 555-35-35</strong></div>
                 </div>
                 <div class="footer__col">
                     <h4>Навигация</h4>
@@ -149,7 +176,7 @@
                     <h4>Аккаунт и сервис</h4>
                     <ul class="footer__links">
                         <li><a href="profile.html">Личный кабинет</a></li>
-                        </ul>
+                    </ul>
                 </div>
             </div>
             <div class="footer__bottom">
@@ -159,21 +186,68 @@
         </div>
     </footer>
 
+    <script src="../assets/js/calculator.js"></script>
     <script src="../assets/js/fleet-data.js"></script>
+    <script src="../assets/js/theme-session.js"></script>
     <script>
         const SESSION_KEY = 'melldrive_active_session_v1';
         const BOOKINGS_KEY = 'melldrive_bookings_v1';
         const REVIEWS_KEY = 'melldrive_reviews_v1';
+        const DB_KEY = 'melldrive_accounts_db_v1';
 
         let sess = null;
         try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
 
-        if (sess && sess.loggedIn) {
-            const roleLabel = sess.role === 'admin' ? ' (Администратор)' : '';
-            document.getElementById('driverProfileTitle').textContent = 'Водитель: ' + (sess.name || sess.email) + roleLabel;
+        function renderProfileHeader() {
+            if (!sess || !sess.loggedIn) return;
+            const isAdm = window.isMellAdminSession(sess);
+            document.getElementById('driverProfileTitle').textContent = 'Водитель: ' + (sess.name || sess.email) + (isAdm ? ' (Администратор)' : '');
             document.getElementById('driverProfileContacts').textContent = [sess.email, sess.phone].filter(Boolean).join(' • ');
             document.getElementById('driverLicenseInfo').textContent = sess.license ? ('ВУ: ' + sess.license + (sess.licenseConfirmed ? ' (подтверждено)' : '')) : '';
+            document.getElementById('editProfName').value = sess.name || '';
+            document.getElementById('editProfPhone').value = sess.phone || '';
         }
+        renderProfileHeader();
+
+        document.getElementById('profileEditForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!sess || !sess.email) return;
+            const newName = document.getElementById('editProfName').value.trim();
+            const newPhone = document.getElementById('editProfPhone').value.trim();
+            const newPass = document.getElementById('editProfNewPass').value;
+            const msgEl = document.getElementById('profEditMsg');
+
+            if (newName.split(/\s+/).length < 2 || newPhone.replace(/\D/g, '').length < 10) {
+                msgEl.className = 'form-error';
+                msgEl.textContent = 'Укажите корректные имя и фамилию, а также номер телефона.';
+                return;
+            }
+
+            sess.name = newName;
+            sess.phone = newPhone;
+            localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+
+            try {
+                const db = JSON.parse(localStorage.getItem(DB_KEY) || '[]');
+                if (Array.isArray(db)) {
+                    const idx = db.findIndex(u => u.email && u.email.toLowerCase() === sess.email.toLowerCase());
+                    if (idx !== -1) {
+                        db[idx].name = newName;
+                        db[idx].phone = newPhone;
+                        if (newPass && newPass.length >= 6) {
+                            db[idx].passwordHash = window.hashMellPassword(newPass);
+                            delete db[idx].password;
+                        }
+                        localStorage.setItem(DB_KEY, JSON.stringify(db));
+                    }
+                }
+            } catch (err) {}
+
+            document.getElementById('editProfNewPass').value = '';
+            renderProfileHeader();
+            msgEl.className = 'form-success';
+            msgEl.textContent = newPass ? 'Данные профиля и пароль успешно обновлены.' : 'Данные профиля сохранены.';
+        });
 
         const openReviewFormIds = new Set();
         const selectedStarsByBooking = {};
@@ -198,7 +272,19 @@
                 window.finalizeBookingRecord(target, 'Завершена');
                 localStorage.setItem(BOOKINGS_KEY, JSON.stringify(list));
                 openReviewFormIds.add(bookingId);
-                selectedStarsByBooking[bookingId] = 5;
+                selectedStarsByBooking[bookingId] = 0; // 0 звёзд по умолчанию — оценка обязательна
+                renderBookings();
+            }
+        }
+
+        function cancelBooking(bookingId) {
+            if (!confirm('Отменить текущее бронирование и освободить автомобиль?')) return;
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem(BOOKINGS_KEY) || '[]'); } catch (e) {}
+            const target = list.find(b => b.id === bookingId);
+            if (target && target.status === 'Активна') {
+                window.finalizeBookingRecord(target, 'Отменена');
+                localStorage.setItem(BOOKINGS_KEY, JSON.stringify(list));
                 renderBookings();
             }
         }
@@ -208,7 +294,7 @@
                 openReviewFormIds.delete(bookingId);
             } else {
                 openReviewFormIds.add(bookingId);
-                if (!selectedStarsByBooking[bookingId]) selectedStarsByBooking[bookingId] = 5;
+                if (selectedStarsByBooking[bookingId] == null) selectedStarsByBooking[bookingId] = 0;
             }
             renderBookings();
         }
@@ -228,9 +314,18 @@
             const booking = mine.find(b => b.id === bookingId);
             if (!booking) return;
 
+            const rating = Number(selectedStarsByBooking[bookingId]) || 0;
             const textarea = document.getElementById(`revReason_${bookingId}`);
             const errEl = document.getElementById(`revReasonErr_${bookingId}`);
             const text = textarea ? textarea.value.trim() : '';
+
+            if (rating < 1 || rating > 5) {
+                if (errEl) {
+                    errEl.textContent = 'Выберите оценку от 1 до 5 звёзд перед отправкой.';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
             if (text.length < 5) {
                 if (errEl) {
                     errEl.textContent = 'Укажите обязательное обоснование отзыва (минимум 5 символов).';
@@ -239,12 +334,7 @@
                 return;
             }
 
-            let allReviews = [];
-            try {
-                allReviews = JSON.parse(localStorage.getItem(REVIEWS_KEY) || '[]');
-                if (!Array.isArray(allReviews)) allReviews = [];
-            } catch (err) { allReviews = []; }
-
+            const allReviews = window.getVerifiedReviewsList();
             allReviews.unshift({
                 id: Date.now(),
                 bookingId: booking.id,
@@ -253,7 +343,7 @@
                 modelId: booking.modelId,
                 author: (sess.name || sess.email).trim(),
                 authorEmail: sess.email,
-                rating: selectedStarsByBooking[bookingId] || 5,
+                rating,
                 text,
                 status: 'Опубликован',
                 date: new Date().toLocaleDateString('ru-RU')
@@ -269,37 +359,39 @@
             const mine = loadUserBookings();
 
             if (!mine.length) {
-                box.innerHTML = '<div class="car-card" style="padding:20px;"><p style="color:var(--text-muted); margin:0;">У вас пока нет оформленных бронирований. <a href="catalog.html" style="color:var(--gold);">Выбрать автомобиль →</a></p></div>';
+                box.innerHTML = '<div class="profile-box"><p class="profile-box__meta">У вас пока нет оформленных бронирований. <a href="catalog.html" style="color:var(--gold);">Выбрать автомобиль →</a></p></div>';
                 return;
             }
 
             const now = Date.now();
             box.innerHTML = mine.map(b => {
                 const isLiveMinute = Boolean(b.isMinuteTariff && b.status === 'Активна');
-                const live = isLiveMinute ? window.calcLiveMinuteBooking(b, now) : null;
+                const live = isLiveMinute ? window.MellCalculator.calcLiveMinuteBooking(b, now) : null;
                 const displayTotal = isLiveMinute ? live.total : Number(b.total);
                 const alreadyReviewed = window.hasReviewForBooking(b.id);
                 const isFormOpen = openReviewFormIds.has(b.id) && !alreadyReviewed;
-                const curStars = selectedStarsByBooking[b.id] || 5;
+                const curStars = Number(selectedStarsByBooking[b.id]) || 0;
+
+                const statusColor = b.status === 'Активна' ? 'var(--gold)' : (b.status === 'Отменена' ? 'var(--danger)' : 'var(--text-muted)');
 
                 const liveMeterHtml = isLiveMinute
                     ? `
                         <div class="live-meter" data-live-id="${window.escapeHtml(b.id)}">
                             <div class="live-meter__row">
                                 <span><span class="live-dot"></span>Идёт поминутная аренда</span>
-                                <strong>${Number(b.priceMin)} ₽/мин</strong>
+                                <strong>${Number(b.priceMin)} ₽/мин (мин. 1 мин)</strong>
                             </div>
                             <div class="live-meter__row">
-                                <span style="color:var(--text-muted);">Время старта:</span>
+                                <span>Время старта:</span>
                                 <span>${window.escapeHtml(b.createdAt)}</span>
                             </div>
                             <div class="live-meter__row">
-                                <span style="color:var(--text-muted);">Прошло времени:</span>
+                                <span>Прошло времени:</span>
                                 <strong data-live-time="${window.escapeHtml(b.id)}">${live.formattedTime} (${live.billedMinutes} мин)</strong>
                             </div>
                             <div class="live-meter__row">
-                                <span style="color:var(--text-muted);">Накапало сейчас:</span>
-                                <strong style="color:var(--gold); font-size:1.05rem;" data-live-sum="${window.escapeHtml(b.id)}">${live.total.toLocaleString('ru-RU')} ₽</strong>
+                                <span>Накапало сейчас:</span>
+                                <strong style="color:var(--gold);" data-live-sum="${window.escapeHtml(b.id)}">${live.total.toLocaleString('ru-RU')} ₽</strong>
                             </div>
                         </div>
                     `
@@ -322,7 +414,7 @@
                         `;
                         if (isFormOpen) {
                             const starsBtns = [1, 2, 3, 4, 5].map(n =>
-                                `<button type="button" class="star-btn ${n <= curStars ? 'active' : ''}" onclick="setBookingStars('${window.escapeHtml(b.id)}', ${n})">★</button>`
+                                `<button type="button" class="star-btn ${n <= curStars ? 'active' : ''}" onclick="setBookingStars('${window.escapeHtml(b.id)}', ${n})" aria-label="Оценка ${n}">★</button>`
                             ).join('');
                             reviewSectionHtml += `
                                 <form class="inline-review-box" onsubmit="submitBookingReview(event, '${window.escapeHtml(b.id)}')">
@@ -331,7 +423,7 @@
                                         <div class="star-picker">${starsBtns}</div>
                                     </div>
                                     <textarea id="revReason_${window.escapeHtml(b.id)}" rows="2" required minlength="5" placeholder="Обоснование отзыва (обязательно): как прошёл рейс, состояние салона..."></textarea>
-                                    <p id="revReasonErr_${window.escapeHtml(b.id)}" class="hidden" style="color:var(--danger); font-size:0.82rem; margin:0;"></p>
+                                    <p id="revReasonErr_${window.escapeHtml(b.id)}" class="form-error hidden"></p>
                                     <button type="submit" class="btn btn--primary btn--sm">Отправить отзыв</button>
                                 </form>
                             `;
@@ -340,19 +432,24 @@
                 }
 
                 return `
-                    <div class="car-card" style="padding:20px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div class="car-card booking-card">
+                        <div class="booking-card__head">
                             <strong>${window.escapeHtml(b.id)}</strong>
-                            <span style="color:${b.status === 'Активна' ? 'var(--gold)' : 'var(--text-muted)'}; font-weight:700;">${window.escapeHtml(b.status)}</span>
+                            <span style="color:${statusColor}; font-weight:700;">${window.escapeHtml(b.status)}</span>
                         </div>
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:8px 0 4px;">
-                            <h3 style="margin:0;">${window.escapeHtml(b.carName)}</h3>
+                        <div class="booking-card__car">
+                            <h3>${window.escapeHtml(b.carName)}</h3>
                             ${b.plate ? window.renderRuPlate(b.plate, false) : ''}
                         </div>
-                        <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">${window.escapeHtml(b.tariff)} • ${window.escapeHtml(b.options)}</p>
-                        <p style="color:var(--text-muted); font-size:0.84rem; margin:4px 0 0;">Оплата: <strong style="color:var(--text-main);">${window.escapeHtml(b.paymentMethod || 'Банковская карта')}</strong></p>
+                        <p class="booking-card__sub">${window.escapeHtml(b.tariff)} • ${window.escapeHtml(b.options)}</p>
+                        <p class="booking-card__pay">Оплата: <strong>${window.escapeHtml(b.paymentMethod || 'Банковская карта')}</strong></p>
                         ${liveMeterHtml}
-                        ${b.status === 'Активна' ? `<button type="button" class="btn btn--outline btn--sm" style="margin-top:12px;" onclick="finishBooking('${window.escapeHtml(b.id)}')">Завершить аренду и освободить авто</button>` : ''}
+                        ${b.status === 'Активна' ? `
+                            <div class="booking-card__actions">
+                                <button type="button" class="btn btn--primary btn--sm" onclick="finishBooking('${window.escapeHtml(b.id)}')">Завершить аренду</button>
+                                <button type="button" class="btn btn--danger btn--sm" onclick="cancelBooking('${window.escapeHtml(b.id)}')">Отменить бронь</button>
+                            </div>
+                        ` : ''}
                         ${reviewSectionHtml}
                     </div>
                 `;
@@ -367,13 +464,14 @@
                 const timeEl = document.querySelector(`[data-live-time="${CSS.escape(b.id)}"]`);
                 const sumEl = document.querySelector(`[data-live-sum="${CSS.escape(b.id)}"]`);
                 if (!timeEl || !sumEl) return;
-                const live = window.calcLiveMinuteBooking(b, now);
+                const live = window.MellCalculator.calcLiveMinuteBooking(b, now);
                 timeEl.textContent = `${live.formattedTime} (${live.billedMinutes} мин)`;
                 sumEl.textContent = `${live.total.toLocaleString('ru-RU')} ₽`;
             });
         }
 
         window.finishBooking = finishBooking;
+        window.cancelBooking = cancelBooking;
         window.toggleInlineReview = toggleInlineReview;
         window.setBookingStars = setBookingStars;
         window.submitBookingReview = submitBookingReview;
@@ -381,7 +479,5 @@
         renderBookings();
         setInterval(tickLiveMeters, 1000);
     </script>
-    <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-

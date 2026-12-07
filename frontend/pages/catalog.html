@@ -17,7 +17,7 @@
             }
             try {
                 var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
-                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                var isAdm = Boolean(s && s.loggedIn === true && s.role === 'admin' && s.adminToken === 'MD_ADMIN_VERIFIED_2026');
                 document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
             } catch (e) {
                 document.documentElement.setAttribute('data-role', 'guest');
@@ -38,17 +38,17 @@
         }
         .catalog-toolbar {
             display: grid;
-            grid-template-columns: 2.4fr 1.1fr 1.1fr;
-            gap: 14px;
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+            gap: 12px;
             width: 100%;
         }
         .catalog-toolbar input, .catalog-toolbar select {
             background: var(--bg-main);
             border: 1.5px solid var(--border);
             color: var(--text-main);
-            padding: 13px 16px;
+            padding: 12px 14px;
             border-radius: 11px;
-            font-size: 0.98rem;
+            font-size: 0.94rem;
             width: 100%;
         }
         .catalog-toolbar input:focus, .catalog-toolbar select:focus {
@@ -84,10 +84,6 @@
             color: var(--text-muted);
             font-weight: 600;
         }
-        .plates-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-        @media (max-width: 900px) {
-            .catalog-toolbar { grid-template-columns: 1fr; }
-        }
     </style>
 </head>
 <body>
@@ -97,14 +93,14 @@
             <nav class="nav" id="mainNav">
                 <ul class="nav__list">
                     <li><a href="../index.html" class="nav__link">Главная</a></li>
-                    <li><a href="catalog.html" class="nav__link active">Автопарк (39)</a></li>
+                    <li><a href="catalog.html" class="nav__link active">Автопарк</a></li>
                     <li><a href="map.html" class="nav__link">Карта зон</a></li>
                     <li><a href="../index.html#faq" class="nav__link">FAQ</a></li>
                     <li><a href="profile.html" class="nav__link">Кабинет</a></li>
                 </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
                 <a href="login.html" class="btn btn--primary btn--sm">Войти</a>
             </div>
         </div>
@@ -115,21 +111,34 @@
             <div class="section__header">
                 <div>
                     <h1 class="section__title" id="catalogHeading">Каталог моделей автопарка</h1>
-                    <p class="section__subtitle">Моделей в каталоге: <strong id="carsCount">0</strong> (всего в парке <strong id="unitsCount">39</strong> авто) <span id="zoneBadgeText"></span></p>
+                    <p class="section__subtitle">Моделей в каталоге: <strong id="carsCount">0</strong> (всего в парке <strong id="unitsCount">0</strong> авто) <span id="zoneBadgeText"></span></p>
                 </div>
                 <a id="allCarsBtn" href="catalog.html" class="btn btn--outline btn--sm hidden">Показать весь парк</a>
             </div>
 
             <div class="catalog-menu-panel">
                 <div class="catalog-toolbar">
-                    <input type="search" id="qInput" placeholder="Поиск по марке, госномеру, приводу или характеристикам...">
-                    <select id="catFilter">
-                        <option value="all">Все классы (Эконом, Комфорт, Суприм)</option>
+                    <input type="search" id="qInput" placeholder="Поиск по марке, госномеру или характеристикам...">
+                    <select id="catFilter" aria-label="Фильтр по классу">
+                        <option value="all">Все классы</option>
                         <option value="Эконом">Эконом</option>
                         <option value="Комфорт">Комфорт</option>
                         <option value="Суприм">Суприм</option>
                     </select>
-                    <select id="sortFilter">
+                    <select id="gearFilter" aria-label="Фильтр по КПП">
+                        <option value="all">Любая КПП</option>
+                        <option value="МКПП">МКПП</option>
+                        <option value="АКПП">АКПП / Автомат</option>
+                        <option value="Робот">Робот / PDK</option>
+                        <option value="Вариатор">Вариатор CVT</option>
+                    </select>
+                    <select id="driveFilter" aria-label="Фильтр по приводу">
+                        <option value="all">Любой привод</option>
+                        <option value="Передний">Передний привод</option>
+                        <option value="Задний">Задний привод</option>
+                        <option value="Полный">Полный привод</option>
+                    </select>
+                    <select id="sortFilter" aria-label="Сортировка">
                         <option value="default">Без сортировки</option>
                         <option value="price-asc">Цена: сначала дешевле</option>
                         <option value="price-desc">Цена: сначала дороже</option>
@@ -137,12 +146,7 @@
                         <option value="rating-asc">Рейтинг: по возрастанию</option>
                     </select>
                 </div>
-                <div class="catalog-quick-pills" id="catalogQuickPills">
-                    <button type="button" class="cat-chip active" data-cat="all">Все модели (13)</button>
-                    <button type="button" class="cat-chip" data-cat="Эконом">Эконом (4)</button>
-                    <button type="button" class="cat-chip" data-cat="Комфорт">Комфорт (5)</button>
-                    <button type="button" class="cat-chip" data-cat="Суприм">Суприм (4)</button>
-                </div>
+                <div class="catalog-quick-pills" id="catalogQuickPills"></div>
             </div>
 
             <div class="cars-grid" id="catalogGrid"></div>
@@ -153,9 +157,9 @@
         <div class="container">
             <div class="footer__grid">
                 <div class="footer__col">
-                    <a href="../index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
-                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью. 13 моделей в классах Эконом, Комфорт и Суприм.</p>
-                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
+                    <a href="../index.html" class="logo"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p>Круглосуточный каршеринг по Москве и ближайшему Подмосковью. Автомобили в классах Эконом, Комфорт и Суприм.</p>
+                    <div>Поддержка 24/7: <strong>8 (800) 555-35-35</strong></div>
                 </div>
                 <div class="footer__col">
                     <h4>Навигация</h4>
@@ -201,6 +205,9 @@
         const activeZone = zoneParam ? window.MELLDRIVE_ZONE_POINTS.find(z => z.id === zoneParam) : null;
 
         const catFilterEl = document.getElementById('catFilter');
+        const gearFilterEl = document.getElementById('gearFilter');
+        const driveFilterEl = document.getElementById('driveFilter');
+
         if (catParam && ['Эконом', 'Комфорт', 'Суприм'].includes(catParam)) {
             catFilterEl.value = catParam;
             document.getElementById('allCarsBtn').classList.remove('hidden');
@@ -212,36 +219,58 @@
             document.getElementById('allCarsBtn').classList.remove('hidden');
         }
 
-        function syncQuickChips(val) {
-            document.querySelectorAll('#catalogQuickPills .cat-chip').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.cat === val);
+        function buildDynamicQuickPills(scopedModels) {
+            const counts = {
+                all: scopedModels.length,
+                'Эконом': scopedModels.filter(m => m.category === 'Эконом').length,
+                'Комфорт': scopedModels.filter(m => m.category === 'Комфорт').length,
+                'Суприм': scopedModels.filter(m => m.category === 'Суприм').length
+            };
+            const items = [
+                { key: 'all', label: `Все модели (${counts.all})` },
+                { key: 'Эконом', label: `Эконом (${counts['Эконом']})` },
+                { key: 'Комфорт', label: `Комфорт (${counts['Комфорт']})` },
+                { key: 'Суприм', label: `Суприм (${counts['Суприм']})` }
+            ];
+            const wrap = document.getElementById('catalogQuickPills');
+            wrap.innerHTML = items.map(it =>
+                `<button type="button" class="cat-chip ${catFilterEl.value === it.key ? 'active' : ''}" data-cat="${it.key}">${it.label}</button>`
+            ).join('');
+            wrap.querySelectorAll('.cat-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    catFilterEl.value = btn.dataset.cat;
+                    render();
+                });
             });
         }
 
-        document.querySelectorAll('#catalogQuickPills .cat-chip').forEach(btn => {
-            btn.addEventListener('click', () => {
-                catFilterEl.value = btn.dataset.cat;
-                syncQuickChips(btn.dataset.cat);
-                render();
-            });
-        });
+        function matchesGearbox(specsText, gearVal) {
+            if (!gearVal || gearVal === 'all') return true;
+            const low = String(specsText || '').toLowerCase();
+            if (gearVal === 'МКПП') return low.includes('мкпп');
+            if (gearVal === 'АКПП') return low.includes('акпп') || low.includes('speedshift');
+            if (gearVal === 'Робот') return low.includes('робот') || low.includes('dct') || low.includes('pdk');
+            if (gearVal === 'Вариатор') return low.includes('вариатор') || low.includes('cvt');
+            return true;
+        }
 
         function render() {
             const rawQ = document.getElementById('qInput').value.trim();
             const q = rawQ.toLowerCase();
             const qPlate = window.normalizePlate(rawQ);
             const cat = catFilterEl.value;
+            const gear = gearFilterEl.value;
+            const drive = driveFilterEl.value;
             const sort = document.getElementById('sortFilter').value;
 
-            syncQuickChips(cat);
-            if (cat && cat !== 'all') {
+            if ((cat && cat !== 'all') || (gear && gear !== 'all') || (drive && drive !== 'all')) {
                 document.getElementById('allCarsBtn').classList.remove('hidden');
             }
 
-            let scopedUnits = activeZone ? allUnits.filter(u => u.zoneId === activeZone.id) : allUnits;
+            const scopedUnits = activeZone ? allUnits.filter(u => u.zoneId === activeZone.id) : allUnits;
             document.getElementById('unitsCount').textContent = scopedUnits.length;
 
-            let modelCards = models
+            const scopedModels = models
                 .map(m => {
                     const units = scopedUnits.filter(u => u.modelId === m.modelId);
                     if (!units.length) return null;
@@ -253,16 +282,21 @@
                         _ratingCount: st.count
                     };
                 })
-                .filter(Boolean)
-                .filter(m =>
-                    (!cat || cat === 'all' || m.category === cat) &&
-                    (!q ||
-                        m.name.toLowerCase().includes(q) ||
-                        m.specs.toLowerCase().includes(q) ||
-                        String(m.drive || '').toLowerCase().includes(q) ||
-                        String(m.year || '').toLowerCase().includes(q) ||
-                        m.units.some(u => window.normalizePlate(u.plate).includes(qPlate)))
-                );
+                .filter(Boolean);
+
+            buildDynamicQuickPills(scopedModels);
+
+            let modelCards = scopedModels.filter(m =>
+                (!cat || cat === 'all' || m.category === cat) &&
+                matchesGearbox(m.specs, gear) &&
+                (!drive || drive === 'all' || String(m.drive || '').toLowerCase().includes(drive.toLowerCase())) &&
+                (!q ||
+                    m.name.toLowerCase().includes(q) ||
+                    m.specs.toLowerCase().includes(q) ||
+                    String(m.drive || '').toLowerCase().includes(q) ||
+                    String(m.year || '').toLowerCase().includes(q) ||
+                    m.units.some(u => window.normalizePlate(u.plate).includes(qPlate)))
+            );
 
             if (sort === 'price-asc') modelCards.sort((a, b) => Number(a.priceMin) - Number(b.priceMin));
             if (sort === 'price-desc') modelCards.sort((a, b) => Number(b.priceMin) - Number(a.priceMin));
@@ -270,12 +304,17 @@
             if (sort === 'rating-asc') modelCards.sort((a, b) => (a._ratingAvg - b._ratingAvg) || (a._ratingCount - b._ratingCount));
 
             document.getElementById('carsCount').textContent = modelCards.length;
-            document.getElementById('catalogGrid').innerHTML = modelCards.map(m => {
+            const grid = document.getElementById('catalogGrid');
+            if (!modelCards.length) {
+                grid.innerHTML = '<div class="profile-box"><p class="profile-box__meta">По выбранным фильтрам автомобили не найдены. Попробуйте сбросить параметры поиска.</p></div>';
+                return;
+            }
+
+            grid.innerHTML = modelCards.map(m => {
                 const freeUnits = m.units.filter(u => !window.getActiveBookingForPlate(u.plate));
                 const targetUnit = freeUnits[0] || m.units[0];
                 const safeName = window.escapeHtml(m.name);
                 const safeCat = window.escapeHtml(m.category);
-                const safeSpecs = window.escapeHtml(m.specs);
                 const imgSrc = window.resolveCarImgPath(m.img, true);
                 const platesHtml = m.units.map(u => window.renderRuPlate(u.plate, false)).join('');
                 const ratingHtml = m._ratingCount > 0
@@ -285,19 +324,19 @@
                 return `
                     <article class="car-card">
                         <div class="car-card__badge">${safeCat} • свободно ${freeUnits.length} из ${m.units.length}</div>
-                        <a href="car.html?id=${targetUnit.id}" class="car-card__img-link" aria-label="Открыть ${safeName}">
+                        <a href="car.html?id=${encodeURIComponent(targetUnit.id)}" class="car-card__img-link" aria-label="Открыть ${safeName}">
                             <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">
                             ${window.renderCarHoverOverlay(m)}
                         </a>
                         <div class="car-card__body">
-                            <h3 class="car-card__title"><a href="car.html?id=${targetUnit.id}">${safeName}</a></h3>
+                            <h3 class="car-card__title"><a href="car.html?id=${encodeURIComponent(targetUnit.id)}">${safeName}</a></h3>
                             ${ratingHtml}
                             <div class="plates-row">${platesHtml}</div>
                             <div class="car-card__pricing">
                                 <span class="car-card__price">${Number(m.priceMin)} ₽ / мин • ${Number(m.priceHour).toLocaleString('ru-RU')} ₽ / час</span>
                                 <span class="car-card__price-sub">или ${Number(m.priceDay).toLocaleString('ru-RU')} ₽ / день</span>
                             </div>
-                            <a href="car.html?id=${targetUnit.id}" class="btn ${freeUnits.length ? 'btn--primary' : 'btn--outline'} btn--block" style="margin-top:8px;">
+                            <a href="car.html?id=${encodeURIComponent(targetUnit.id)}" class="btn ${freeUnits.length ? 'btn--primary' : 'btn--outline'} btn--block car-card__cta">
                                 ${freeUnits.length ? 'Выбрать и забронировать' : 'Посмотреть (все заняты)'}
                             </a>
                         </div>
@@ -308,10 +347,11 @@
 
         document.getElementById('qInput').addEventListener('input', render);
         catFilterEl.addEventListener('change', render);
+        gearFilterEl.addEventListener('change', render);
+        driveFilterEl.addEventListener('change', render);
         document.getElementById('sortFilter').addEventListener('change', render);
         render();
     </script>
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-

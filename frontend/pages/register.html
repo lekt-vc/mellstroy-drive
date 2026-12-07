@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Регистрация — MELLDRIVE</title>
-        <script>
+    <script>
         (function() {
             var t = localStorage.getItem('melldrive_theme');
             if (!t) {
@@ -18,155 +17,130 @@
             }
             try {
                 var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
-                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                var isAdm = Boolean(s && s.loggedIn === true && s.role === 'admin' && s.adminToken === 'MD_ADMIN_VERIFIED_2026');
                 document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
             } catch (e) {
                 document.documentElement.setAttribute('data-role', 'guest');
             }
         })();
     </script>
+    <title>Регистрация водителя — MELLDRIVE</title>
     <link rel="stylesheet" href="../assets/css/main.css">
 </head>
-<body style="display:flex; min-height:100vh; align-items:center; justify-content:center; padding:20px;">
-    <div style="width:100%; max-width:500px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:28px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+<body class="auth-page">
+    <div class="auth-card auth-card--wide">
+        <div class="auth-card__top">
             <a href="../index.html" class="logo"><span class="logo__highlight">MELL</span>DRIVE</a>
-            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему">🌙</button>
+            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
         </div>
-        <h1 style="font-size:1.5rem; margin-bottom:16px; text-align:center;">Регистрация водителя</h1>
-        <form id="regForm" style="display:grid; gap:13px;">
-            <label>Имя и фамилия (обязательно оба поля через пробел)
-                <input type="text" id="fullName" required placeholder="Иван Смирнов" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1px solid var(--border);">
+        <h1 class="auth-card__title">Регистрация водителя</h1>
+        <form id="regForm" class="form-stack">
+            <label class="form-field">Имя и фамилия
+                <input class="form-input" type="text" id="regName" required placeholder="Алексей Анферов">
             </label>
-            <label>Электронная почта (E-mail)
-                <input type="email" id="regEmail" required placeholder="driver@example.com" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1px solid var(--border);">
+            <label class="form-field">Дата рождения (строго 18+)
+                <input class="form-input" type="date" id="regBirth" required>
             </label>
-            <label>Номер телефона
-                <input type="tel" id="regPhone" required placeholder="+7 (999) 123-45-67" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1px solid var(--border);">
+            <label class="form-field">Телефон
+                <input class="form-input" type="tel" id="regPhone" required placeholder="+7 (999) 123-45-67">
             </label>
-            <label>Пароль (не менее 6 символов)
-                <input type="password" id="regPassword" minlength="6" required placeholder="••••••••" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1px solid var(--border);">
+            <label class="form-field">E-mail
+                <input class="form-input" type="email" id="regEmail" required placeholder="driver@example.ru">
             </label>
-            <label>Повторите пароль
-                <input type="password" id="regPasswordRepeat" minlength="6" required placeholder="••••••••" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1px solid var(--border);">
+            <label class="form-field">Серия и номер ВУ (10 цифр)
+                <input class="form-input" type="text" id="regLicense" maxlength="10" required placeholder="7700123456">
             </label>
-            <label>Дата рождения (от 18 лет)
-                <input type="date" id="birthDate" required style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1px solid var(--border);">
+            <label class="form-field">Пароль (от 6 символов)
+                <input class="form-input" type="password" id="regPassword" minlength="6" required placeholder="••••••••">
             </label>
-            <label>Серия и номер ВУ (строго 10 цифр)
-                <input type="text" id="driverLicense" inputmode="numeric" maxlength="14" required placeholder="9901123456" style="width:100%; margin-top:6px; padding:10px 12px; border-radius:8px; background:var(--bg-main); color:var(--text-main); border:1px solid var(--border);">
-            </label>
-            <label style="display:flex; gap:8px; align-items:flex-start; font-size:0.86rem; color:var(--text-muted); cursor:pointer;">
-                <input type="checkbox" id="confirmLicenseCb" required style="margin-top:3px;">
-                <span>Подтверждаю корректность серии и номера водительского удостоверения и согласие на проверку данных.</span>
-            </label>
-            <p id="regError" class="hidden" style="color:var(--danger); font-size:0.88rem;"></p>
+            <p id="regError" class="form-error hidden"></p>
             <button type="submit" class="btn btn--primary btn--block">Создать аккаунт</button>
         </form>
-        <p style="margin-top:16px; font-size:0.9rem; color:var(--text-muted); text-align:center;">
-            Уже есть профиль? <a href="login.html" style="color:var(--gold);">Войти</a>
+        <p class="auth-card__footer">
+            Уже есть аккаунт? <a href="login.html">Войти</a>
         </p>
     </div>
+    <script src="../assets/js/theme-session.js"></script>
     <script>
         const DB_KEY = 'melldrive_accounts_db_v1';
-        const SESSION_KEY = 'melldrive_active_session_v1';
 
-        function loadAccountsDb() {
+        function loadAccounts() {
             try {
                 const raw = localStorage.getItem(DB_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) return parsed;
-                }
-            } catch (e) {}
-            return [];
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) { return []; }
         }
 
         document.getElementById('regForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            const fullName = document.getElementById('fullName').value.trim();
-            const nameParts = fullName.split(/\s+/).filter(Boolean);
-            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const name = document.getElementById('regName').value.trim();
+            const birthVal = document.getElementById('regBirth').value;
             const phone = document.getElementById('regPhone').value.trim();
-            const phoneDigits = phone.replace(/\D/g, '');
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const license = document.getElementById('regLicense').value.replace(/\D/g, '');
             const password = document.getElementById('regPassword').value;
-            const passwordRepeat = document.getElementById('regPasswordRepeat').value;
-            const val = document.getElementById('birthDate').value;
-            const digitsOnly = document.getElementById('driverLicense').value.replace(/\D/g, '');
-            const licenseConfirmed = document.getElementById('confirmLicenseCb').checked;
-            const err = document.getElementById('regError');
+            const errEl = document.getElementById('regError');
 
-            if (nameParts.length < 2 || nameParts.some(p => p.length < 2)) {
-                err.textContent = 'Укажите и имя, и фамилию (минимум два слова через пробел).';
-                err.classList.remove('hidden');
+            // Защита от регистрации под служебным доменом и аккаунтом администратора
+            if (email === 'admin@melldrive.ru' || email.endsWith('@melldrive.ru')) {
+                errEl.textContent = 'Регистрация на служебный адрес @melldrive.ru запрещена.';
+                errEl.classList.remove('hidden');
                 return;
             }
-            if (!email || !email.includes('@')) {
-                err.textContent = 'Введите корректный адрес электронной почты.';
-                err.classList.remove('hidden');
+
+            if (name.split(/\s+/).length < 2) {
+                errEl.textContent = 'Укажите имя и фамилию.';
+                errEl.classList.remove('hidden');
                 return;
             }
+
+            const birth = new Date(birthVal);
+            const now = new Date();
+            let age = now.getFullYear() - birth.getFullYear();
+            const mDiff = now.getMonth() - birth.getMonth();
+            if (mDiff < 0 || (mDiff === 0 && now.getDate() < birth.getDate())) age--;
+            if (!birthVal || Number.isNaN(age) || age < 18) {
+                errEl.textContent = 'Регистрация доступна только водителям от 18 лет.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const phoneDigits = phone.replace(/\D/g, '');
             if (phoneDigits.length < 10) {
-                err.textContent = 'Введите корректный номер телефона (минимум 10 цифр).';
-                err.classList.remove('hidden');
-                return;
-            }
-            if (password.length < 6) {
-                err.textContent = 'Пароль должен содержать не менее 6 символов.';
-                err.classList.remove('hidden');
-                return;
-            }
-            if (password !== passwordRepeat) {
-                err.textContent = 'Пароли не совпадают. Проверьте поле «Повторите пароль».';
-                err.classList.remove('hidden');
-                return;
-            }
-            if (!val) return;
-            const birth = new Date(val);
-            const age = (Date.now() - birth.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
-            if (age < 18) {
-                err.textContent = 'Регистрация доступна только с 18 лет.';
-                err.classList.remove('hidden');
-                return;
-            }
-            if (digitsOnly.length !== 10) {
-                err.textContent = 'Серия и номер водительского удостоверения должны содержать ровно 10 цифр.';
-                err.classList.remove('hidden');
-                return;
-            }
-            if (!licenseConfirmed) {
-                err.textContent = 'Необходимо подтвердить номер водительского удостоверения.';
-                err.classList.remove('hidden');
+                errEl.textContent = 'Укажите корректный номер телефона.';
+                errEl.classList.remove('hidden');
                 return;
             }
 
-            const db = loadAccountsDb();
-            const exists = db.some(acc => acc.email === email || acc.phone.replace(/\D/g, '') === phoneDigits);
-            if (exists) {
-                err.textContent = 'Аккаунт с таким E-mail или телефоном уже существует в локальной базе.';
-                err.classList.remove('hidden');
+            if (license.length !== 10) {
+                errEl.textContent = 'Серия и номер ВУ должны содержать ровно 10 цифр.';
+                errEl.classList.remove('hidden');
                 return;
             }
 
-            const newAccount = {
-                id: Date.now(),
-                name: fullName,
-                email,
+            const db = loadAccounts();
+            if (db.some(u => (u.email && u.email.toLowerCase() === email) || (u.phone && u.phone.replace(/\D/g, '') === phoneDigits))) {
+                errEl.textContent = 'Аккаунт с таким E-mail или телефоном уже зарегистрирован.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            db.push({
+                id: 'usr-' + Date.now(),
+                role: 'user',
+                name,
+                birth: birthVal,
                 phone,
-                password,
-                license: digitsOnly,
-                licenseConfirmed: true
-            };
-            db.push(newAccount);
+                email,
+                license,
+                licenseConfirmed: true,
+                passwordHash: window.hashMellPassword(password)
+            });
             localStorage.setItem(DB_KEY, JSON.stringify(db));
-            localStorage.removeItem(SESSION_KEY);
-
-            err.classList.add('hidden');
-            window.location.href = 'login.html?registered=1&email=' + encodeURIComponent(email);
+            window.location.href = `login.html?registered=1&email=${encodeURIComponent(email)}`;
         });
     </script>
-    <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-
-

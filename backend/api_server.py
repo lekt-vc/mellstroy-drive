@@ -5,7 +5,7 @@ MODELS = [
     {"model_id": "priora", "name": "Lada Priora", "category": "Эконом", "price_min": 9, "price_hour": 500, "price_day": 10000, "plates": ["А101МР77", "В102МР77", "Е103МР190"]},
     {"model_id": "vaz-2107", "name": "ВАЗ 2107", "category": "Эконом", "price_min": 6, "price_hour": 300, "price_day": 7000, "plates": ["К207ТТ77", "М208ТТ190", "Н209ТТ777"]},
     {"model_id": "vaz-2114", "name": "ВАЗ 2114", "category": "Эконом", "price_min": 8, "price_hour": 400, "price_day": 11000, "plates": ["О214АА77", "Р215АА190", "С216АА777"]},
-    {"model_id": "granta-sport", "name": "Lada Granta Sport", "category": "Эконом", "price_min": 9, "price_hour": 500, "price_day": 10000, "plates": ["Т301СП77", "У302СП190", "Х303СП777"]},
+    {"model_id": "granta-sport", "name": "Lada Granta Sport", "category": "Эконом", "price_min": 9, "price_hour": 500, "price_day": 10000, "plates": ["Т301СТ77", "У302СТ190", "Х303СТ777"]},
     {"model_id": "rapid", "name": "Skoda Rapid", "category": "Комфорт", "price_min": 12, "price_hour": 600, "price_day": 16000, "plates": ["А401КМ77", "В402КМ190", "Е403КМ777"]},
     {"model_id": "solaris", "name": "Hyundai Solaris", "category": "Комфорт", "price_min": 13, "price_hour": 700, "price_day": 18000, "plates": ["К411КМ77", "М412КМ190", "Н413КМ777"]},
     {"model_id": "haval-jolion", "name": "Haval Jolion", "category": "Комфорт", "price_min": 12, "price_hour": 600, "price_day": 16000, "plates": ["О421КМ77", "Р422КМ190", "С423КМ777"]},
@@ -78,3 +78,4 @@ if __name__ == "__main__":
     server = HTTPServer(("127.0.0.1", 8080), MellDriveHandler)
     print("MELLDRIVE API running on http://127.0.0.1:8080")
     server.serve_forever()
+

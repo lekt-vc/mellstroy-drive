@@ -17,7 +17,7 @@
             }
             try {
                 var s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
-                var isAdm = Boolean(s && s.loggedIn === true && (s.role === 'admin' || (s.email && s.email.toLowerCase() === 'admin@melldrive.ru')));
+                var isAdm = Boolean(s && s.loggedIn === true && s.role === 'admin' && s.adminToken === 'MD_ADMIN_VERIFIED_2026');
                 document.documentElement.setAttribute('data-role', isAdm ? 'admin' : ((s && s.loggedIn) ? 'user' : 'guest'));
             } catch (e) {
                 document.documentElement.setAttribute('data-role', 'guest');
@@ -43,7 +43,6 @@
             background: var(--gold-soft);
             color: var(--gold);
         }
-        .plates-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     </style>
 </head>
 <body>
@@ -55,14 +54,14 @@
             <nav class="nav" id="mainNav">
                 <ul class="nav__list">
                     <li><a href="index.html" class="nav__link active">Главная</a></li>
-                    <li><a href="pages/catalog.html" class="nav__link">Автопарк (39)</a></li>
+                    <li><a href="pages/catalog.html" class="nav__link">Автопарк</a></li>
                     <li><a href="pages/map.html" class="nav__link">Карта зон</a></li>
                     <li><a href="#faq" class="nav__link">FAQ</a></li>
                     <li><a href="pages/profile.html" class="nav__link">Кабинет</a></li>
-                    </ul>
+                </ul>
             </nav>
             <div class="header__actions">
-                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"></button>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Сменить тему"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
                 <a href="pages/login.html" class="btn btn--primary btn--sm">Войти</a>
             </div>
         </div>
@@ -71,10 +70,10 @@
     <main>
         <section class="hero">
             <div class="container">
-                <span class="hero__badge">13 моделей • 39 автомобилей в парке • 24/7</span>
+                <span class="hero__badge" id="heroParkBadge">13 моделей • 39 автомобилей в парке • 24/7</span>
                 <h1 class="hero__title">Каршеринг <span class="text-gradient">MELLDRIVE</span>: Эконом, Комфорт и Суприм</h1>
                 <p class="hero__subtitle">От классики ВАЗ 2107 и Приоры до Porsche 911 Turbo S и Audi RS7. <span class="nowrap-phrase">Честные тарифы за минуту, час и сутки.</span></p>
-                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:22px;">
+                <div class="hero__actions">
                     <a href="pages/catalog.html" class="btn btn--primary btn--large">Выбрать автомобиль</a>
                     <a href="pages/map.html" class="btn btn--outline btn--large">Карта машин и проверка номера</a>
                     <a href="pages/register.html" class="btn btn--outline btn--large">Регистрация</a>
@@ -86,19 +85,13 @@
             <div class="container">
                 <div class="section__header">
                     <div>
-                        <h2 class="section__title">Модельный ряд MELLDRIVE (13 моделей по 3 шт.)</h2>
-                        <p class="section__subtitle">Нажмите на фото или кнопку, чтобы выбрать госномер и тариф</p>
+                        <h2 class="section__title" id="homeModelsHeading">Модельный ряд MELLDRIVE</h2>
+                        <p class="section__subtitle">Наведите на карточку, чтобы увидеть характеристики, или нажмите для выбора госномера и тарифа</p>
                     </div>
                     <a href="pages/catalog.html" class="btn btn--outline btn--sm">Весь каталог →</a>
                 </div>
 
-                <div class="filter-pills" id="homeCatFilters">
-                    <button type="button" class="filter-pill active" data-cat="all">Все классы (13)</button>
-                    <button type="button" class="filter-pill" data-cat="Эконом">Эконом (4)</button>
-                    <button type="button" class="filter-pill" data-cat="Комфорт">Комфорт (5)</button>
-                    <button type="button" class="filter-pill" data-cat="Суприм">Суприм (4)</button>
-                </div>
-
+                <div class="filter-pills" id="homeCatFilters"></div>
                 <div class="cars-grid" id="homeCarsGrid"></div>
             </div>
         </section>
@@ -115,7 +108,7 @@
                     </details>
                     <details class="faq-item">
                         <summary>Как работает поминутный тариф и расчёт времени?</summary>
-                        <p>Таймер запускается в момент нажатия кнопки «Арендовать поминутно». В личном кабинете в реальном времени отображается время поездки и накапавшая сумма до момента завершения аренды.</p>
+                        <p>Таймер запускается в момент нажатия кнопки «Арендовать поминутно». Минимальная тарификация — 1 минута с округлением вверх до целой минуты. В личном кабинете в реальном времени отображается время поездки и текущая сумма.</p>
                     </details>
                     <details class="faq-item">
                         <summary>Какими способами можно оплатить поездку?</summary>
@@ -131,7 +124,7 @@
                     </details>
                     <details class="faq-item">
                         <summary>Как оставить отзыв о конкретном автомобиле?</summary>
-                        <p>Оставить отзыв с оценкой и обязательным комментарием-обоснованием можно после завершения аренды в личном кабинете или на странице автомобиля. На одну поездку принимается один отзыв.</p>
+                        <p>Оставить отзыв с оценкой от 1 до 5 звёзд и обязательным комментарием-обоснованием можно после завершения аренды в личном кабинете или на странице автомобиля. На одну поездку принимается один отзыв.</p>
                     </details>
                 </div>
             </div>
@@ -142,10 +135,10 @@
         <div class="container">
             <div class="footer__grid">
                 <div class="footer__col">
-                    <a href="index.html" class="logo" style="margin-bottom:10px;"><span class="logo__highlight">MELL</span>DRIVE</a>
-                    <p style="margin:0 0 10px;">Круглосуточный каршеринг по Москве и ближайшему Подмосковью. 13 моделей в классах Эконом, Комфорт и Суприм.</p>
-                    <div>Поддержка 24/7: <strong style="color:var(--text-main);">8 (800) 555-35-35</strong></div>
-                    <div>Почта: <strong style="color:var(--text-main);">support@melldrive.ru</strong></div>
+                    <a href="index.html" class="logo"><span class="logo__highlight">MELL</span>DRIVE</a>
+                    <p>Круглосуточный каршеринг по Москве и ближайшему Подмосковью. Автомобили в классах Эконом, Комфорт и Суприм.</p>
+                    <div>Поддержка 24/7: <strong>8 (800) 555-35-35</strong></div>
+                    <div>Почта: <strong>support@melldrive.ru</strong></div>
                 </div>
                 <div class="footer__col">
                     <h4>Навигация</h4>
@@ -170,7 +163,7 @@
                     <ul class="footer__links">
                         <li><a href="pages/login.html">Вход в личный кабинет</a></li>
                         <li><a href="pages/register.html">Регистрация водителя</a></li>
-                        </ul>
+                    </ul>
                 </div>
             </div>
             <div class="footer__bottom">
@@ -184,15 +177,44 @@
     <script>
         let activeCat = 'all';
 
+        function renderHomeFilters(models) {
+            const counts = {
+                all: models.length,
+                'Эконом': models.filter(m => m.category === 'Эконом').length,
+                'Комфорт': models.filter(m => m.category === 'Комфорт').length,
+                'Суприм': models.filter(m => m.category === 'Суприм').length
+            };
+            const items = [
+                { key: 'all', label: `Все классы (${counts.all})` },
+                { key: 'Эконом', label: `Эконом (${counts['Эконом']})` },
+                { key: 'Комфорт', label: `Комфорт (${counts['Комфорт']})` },
+                { key: 'Суприм', label: `Суприм (${counts['Суприм']})` }
+            ];
+            const wrap = document.getElementById('homeCatFilters');
+            wrap.innerHTML = items.map(it =>
+                `<button type="button" class="filter-pill ${activeCat === it.key ? 'active' : ''}" data-cat="${it.key}">${it.label}</button>`
+            ).join('');
+
+            wrap.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeCat = btn.dataset.cat;
+                    renderHomeModels();
+                });
+            });
+        }
+
         function renderHomeModels() {
             const models = window.getMellModels();
             const allUnits = window.buildMellFleetUnits(false);
-            const list = activeCat === 'all' ? models : models.filter(m => m.category === activeCat);
+            document.getElementById('heroParkBadge').textContent = `${models.length} моделей • ${allUnits.length} автомобилей в парке • 24/7`;
+            document.getElementById('homeModelsHeading').textContent = `Модельный ряд MELLDRIVE (${models.length} моделей)`;
+            renderHomeFilters(models);
 
+            const list = activeCat === 'all' ? models : models.filter(m => m.category === activeCat);
             const grid = document.getElementById('homeCarsGrid');
             grid.innerHTML = list.map(m => {
                 const units = allUnits.filter(u => u.modelId === m.modelId);
-                const freeUnit = units.find(u => !window.getActiveBookingForPlate(u.plate)) || units[0] || { id: 1 };
+                const freeUnit = units.find(u => !window.getActiveBookingForPlate(u.plate)) || units[0] || { id: `${m.modelId}-1` };
                 const freeCount = units.filter(u => !window.getActiveBookingForPlate(u.plate)).length;
                 const safeName = window.escapeHtml(m.name);
                 const safeCat = window.escapeHtml(m.category);
@@ -202,37 +224,26 @@
                 return `
                     <article class="car-card">
                         <div class="car-card__badge">${safeCat} • свободно ${freeCount} из ${units.length}</div>
-                        <a href="pages/car.html?id=${freeUnit.id}" class="car-card__img-link" aria-label="Открыть ${safeName}">
-                            <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">${window.renderCarHoverOverlay(m)}
+                        <a href="pages/car.html?id=${encodeURIComponent(freeUnit.id)}" class="car-card__img-link" aria-label="Открыть ${safeName}">
+                            <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">
+                            ${window.renderCarHoverOverlay(m)}
                         </a>
                         <div class="car-card__body">
-                            <h3 class="car-card__title"><a href="pages/car.html?id=${freeUnit.id}">${safeName}</a></h3>
+                            <h3 class="car-card__title"><a href="pages/car.html?id=${encodeURIComponent(freeUnit.id)}">${safeName}</a></h3>
                             <div class="plates-row">${platesHtml}</div>
                             <div class="car-card__pricing">
                                 <span class="car-card__price">${Number(m.priceMin)} ₽ / мин • ${Number(m.priceHour).toLocaleString('ru-RU')} ₽ / час</span>
                                 <span class="car-card__price-sub">или ${Number(m.priceDay).toLocaleString('ru-RU')} ₽ / день</span>
                             </div>
-                            <a href="pages/car.html?id=${freeUnit.id}" class="btn btn--primary btn--block" style="margin-top:8px;">Забронировать</a>
+                            <a href="pages/car.html?id=${encodeURIComponent(freeUnit.id)}" class="btn btn--primary btn--block car-card__cta">Забронировать</a>
                         </div>
                     </article>
                 `;
             }).join('');
         }
 
-        document.querySelectorAll('#homeCatFilters .filter-pill').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('#homeCatFilters .filter-pill').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                activeCat = btn.dataset.cat;
-                renderHomeModels();
-            });
-        });
-
         renderHomeModels();
     </script>
     <script src="assets/js/theme-session.js"></script>
 </body>
 </html>
-
-
-
