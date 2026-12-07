@@ -88,10 +88,10 @@ def init_db() -> sqlite3.Connection:
             (
                 "usr-demo-1",
                 "user",
-                "Алексей Анферов",
+                "Иван Иванов",
                 "2008-09-15",
                 "+7 (999) 123-45-67",
-                "alexey@example.ru",
+                "ivan@example.ru",
                 "7700123456",
                 1,
                 encrypt_password("MellDriver2026"),
@@ -193,3 +193,4 @@ if __name__ == "__main__":
         print("  python backend/db_vault.py decrypt [MASTER_KEY]        # расшифровать все пароли")
         print("  python backend/db_vault.py add Имя email тел ВУ пароль # добавить юзера в SQLite")
         print("  python backend/db_vault.py import-json путь/к/файлу    # импорт из melldrive_users_db.json")
+
