@@ -19,33 +19,144 @@ window.saveCarLocation = function(plate, loc) {
     localStorage.setItem(window.MELLDRIVE_CAR_LOCATIONS_KEY, JSON.stringify(all));
 };
 
-window.assignRandomRegionLocation = function(plate, prevLat, prevLng) {
+window.calcGeoDistanceKm = function(lat1, lng1, lat2, lng2) {
+    const toRad = deg => (Number(deg) * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(Number(lat2) - Number(lat1));
+    const dLng = toRad(Number(lng2) - Number(lng1));
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+window.offsetGeoCoordsKm = function(lat, lng, distKm, bearingRad) {
+    const R = 6371;
+    const dLat = (distKm / R) * Math.cos(bearingRad);
+    const dLng = (distKm / (R * Math.cos((Number(lat) * Math.PI) / 180))) * Math.sin(bearingRad);
+    return {
+        lat: Number((Number(lat) + (dLat * 180) / Math.PI).toFixed(6)),
+        lng: Number((Number(lng) + (dLng * 180) / Math.PI).toFixed(6))
+    };
+};
+
+window.assignRealisticTripLocation = function(plate, startLoc, tripMinutes) {
     const zones = window.MELLDRIVE_ZONE_POINTS || [];
     if (!zones.length) return null;
-    let candidate = null;
-    for (let attempt = 0; attempt < 10; attempt++) {
-        const z = zones[Math.floor(Math.random() * zones.length)];
-        const s = z.spots[Math.floor(Math.random() * z.spots.length)];
-        const latJitter = (Math.random() - 0.5) * 0.014;
-        const lngJitter = (Math.random() - 0.5) * 0.022;
-        const lat = Number((s.lat + latJitter).toFixed(6));
-        const lng = Number((s.lng + lngJitter).toFixed(6));
-        candidate = {
-            zoneId: z.id,
-            zoneTitle: z.title,
-            zoneBadge: z.badge,
-            address: s.addr + ' (после поездки)',
-            lat,
-            lng
+
+    const mins = Math.max(0.25, Number(tripMinutes) || 1);
+    const originZone = (startLoc && startLoc.zoneId)
+        ? (zones.find(z => z.id === startLoc.zoneId) || zones[0])
+        : zones[0];
+    const originLat = (startLoc && startLoc.lat != null) ? Number(startLoc.lat) : originZone.lat;
+    const originLng = (startLoc && startLoc.lng != null) ? Number(startLoc.lng) : originZone.lng;
+
+    // Средняя скорость растёт с длительностью поездки (городские улочки -> вылетные шоссе/МКАД)
+    let avgSpeedKmh = 36;
+    if (mins > 60) avgSpeedKmh = 58;
+    else if (mins > 20) avgSpeedKmh = 48;
+    else if (mins > 8) avgSpeedKmh = 42;
+
+    const maxRoadKm = avgSpeedKmh * (mins / 60);
+    // Коэффициент извилистости дорог 1.25 + минимальный сдвиг 150 м при очень короткой поездке
+    const maxCrowKm = Math.max(0.18, maxRoadKm / 1.25);
+
+    // Сценарий 1: сверхкороткая поездка (до ~1.2 км по прямой, например 30 сек - 2 мин) -> остаёмся рядом в том же городе
+    if (maxCrowKm < 1.2) {
+        const minShiftKm = Math.min(0.15, maxCrowKm * 0.5);
+        const shiftKm = minShiftKm + Math.random() * Math.max(0.05, maxCrowKm - minShiftKm);
+        const angle = Math.random() * Math.PI * 2;
+        const shifted = window.offsetGeoCoordsKm(originLat, originLng, shiftKm, angle);
+
+        // Подбираем ближайшую улицу этого же города
+        let nearestSpot = originZone.spots[0];
+        let bestDist = Infinity;
+        originZone.spots.forEach(s => {
+            const d = window.calcGeoDistanceKm(shifted.lat, shifted.lng, s.lat, s.lng);
+            if (d < bestDist) {
+                bestDist = d;
+                nearestSpot = s;
+            }
+        });
+
+        const localResult = {
+            zoneId: originZone.id,
+            zoneTitle: originZone.title,
+            zoneBadge: originZone.badge,
+            address: nearestSpot.addr,
+            lat: shifted.lat,
+            lng: shifted.lng
         };
-        if (prevLat == null || Math.abs(lat - Number(prevLat)) > 0.0025 || Math.abs(lng - Number(prevLng)) > 0.0025) {
+        window.saveCarLocation(plate, localResult);
+        return localResult;
+    }
+
+    // Собираем все достижимые точки в рамках maxCrowKm
+    const sameCityCandidates = [];
+    const otherZoneCandidates = [];
+
+    zones.forEach(z => {
+        z.spots.forEach(s => {
+            const distKm = window.calcGeoDistanceKm(originLat, originLng, s.lat, s.lng);
+            if (distKm <= maxCrowKm) {
+                const item = { zone: z, spot: s, distKm };
+                if (z.id === originZone.id) {
+                    sameCityCandidates.push(item);
+                } else {
+                    otherZoneCandidates.push(item);
+                }
+            }
+        });
+    });
+
+    // С вероятностью 50% (или если другие города недостижимы) водитель просто покатался по своему городу
+    const stayInSameCity = !otherZoneCandidates.length || Math.random() < 0.5;
+    let pool = stayInSameCity ? sameCityCandidates : otherZoneCandidates;
+
+    if (!pool.length) {
+        pool = originZone.spots.map(s => ({
+            zone: originZone,
+            spot: s,
+            distKm: window.calcGeoDistanceKm(originLat, originLng, s.lat, s.lng)
+        }));
+    }
+
+    // Предпочитаем точки, отличные от самого старта (если есть выбор)
+    const movedPool = pool.filter(c => c.distKm >= 0.35);
+    const activePool = movedPool.length ? movedPool : pool;
+
+    // Взвешенный выбор: при межрайонной поездке ближние соседи выпадают чаще дальних границ
+    const weights = activePool.map(c => stayInSameCity ? 1 : (1 / (0.6 + c.distKm * 0.12)));
+    const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+    let rnd = Math.random() * totalWeight;
+    let chosen = activePool[0];
+    for (let i = 0; i < activePool.length; i++) {
+        rnd -= weights[i];
+        if (rnd <= 0) {
+            chosen = activePool[i];
             break;
         }
     }
-    if (candidate) {
-        window.saveCarLocation(plate, candidate);
-    }
-    return candidate;
+
+    // Небольшой разброс 120-350 м вокруг парковки, чтобы точка не накладывалась на старую
+    const jitterKm = 0.12 + Math.random() * 0.23;
+    const finalCoords = window.offsetGeoCoordsKm(chosen.spot.lat, chosen.spot.lng, jitterKm, Math.random() * Math.PI * 2);
+
+    const finalLocation = {
+        zoneId: chosen.zone.id,
+        zoneTitle: chosen.zone.title,
+        zoneBadge: chosen.zone.badge,
+        address: chosen.spot.addr,
+        lat: finalCoords.lat,
+        lng: finalCoords.lng
+    };
+    window.saveCarLocation(plate, finalLocation);
+    return finalLocation;
+};
+
+window.assignRandomRegionLocation = function(plate, prevLat, prevLng) {
+    return window.assignRealisticTripLocation(plate, { lat: prevLat, lng: prevLng }, 45);
 };
 
 window.MELLDRIVE_DEFAULT_MODELS = [
@@ -564,8 +675,11 @@ window.mellCarPlaceholder = function(imgEl, title, category) {
 window.finalizeBookingRecord = function(booking, newStatus) {
     if (!booking) return booking;
     const wasActive = booking.status === 'Активна';
+    const now = Date.now();
+    const startMs = Number(booking.startedAtMs) || (now - 60000);
+    const elapsedSec = Math.max(1, Math.floor((now - startMs) / 1000));
+
     if (booking.isMinuteTariff && wasActive && newStatus !== 'Активна') {
-        const now = Date.now();
         const live = window.calcLiveMinuteBooking(booking, now);
         booking.endedAtMs = now;
         booking.endedAt = new Date(now).toLocaleString('ru-RU');
@@ -575,10 +689,32 @@ window.finalizeBookingRecord = function(booking, newStatus) {
         booking.tariff = `Поминутный (${live.billedMinutes} мин • ${live.formattedTime})`;
     }
     if (wasActive && newStatus === 'Завершена' && booking.plate) {
-        const prevLoc = window.getSavedCarLocations()[window.normalizePlate(booking.plate)];
-        window.assignRandomRegionLocation(booking.plate, prevLoc && prevLoc.lat, prevLoc && prevLoc.lng);
+        const normPlate = window.normalizePlate(booking.plate);
+        const saved = window.getSavedCarLocations()[normPlate];
+        const unit = (window.buildMellFleetUnits(false) || []).find(u => u.plate === normPlate);
+        const startLoc = (booking.startLat != null && booking.startLng != null)
+            ? {
+                lat: Number(booking.startLat),
+                lng: Number(booking.startLng),
+                zoneId: booking.startZoneId || (saved && saved.zoneId) || (unit && unit.zoneId)
+            }
+            : (saved || unit || null);
+
+        let tripMinutes = elapsedSec / 60;
+        if (!booking.isMinuteTariff && elapsedSec < 120) {
+            const tStr = String(booking.tariff || '');
+            const hMatch = tStr.match(/(\d+)\s*ч/i);
+            if (hMatch) {
+                tripMinutes = Math.max(tripMinutes, Number(hMatch[1]) * 60);
+            } else if (/суточ/i.test(tStr)) {
+                tripMinutes = Math.max(tripMinutes, 8 * 60);
+            }
+        }
+
+        window.assignRealisticTripLocation(booking.plate, startLoc, tripMinutes);
     }
     booking.status = newStatus;
     return booking;
 };
+
 
