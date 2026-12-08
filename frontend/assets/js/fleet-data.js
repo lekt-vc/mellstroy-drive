@@ -750,6 +750,30 @@ window.mellCarPlaceholder = function(imgEl, title, category) {
     imgEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
 
+window.resolveBookingStartInfo = function(booking) {
+    if (!booking) return { zoneId: '', zoneTitle: 'Москва', address: 'уточняется', lat: null, lng: null };
+    const normPlate = window.normalizePlate(booking.plate);
+    const saved = normPlate ? window.getSavedCarLocations()[normPlate] : null;
+    const unit = normPlate ? (window.buildMellFleetUnits(false) || []).find(u => u.plate === normPlate) : null;
+    const zones = window.MELLDRIVE_ZONE_POINTS || [];
+    const zoneById = booking.startZoneId ? zones.find(z => z.id === booking.startZoneId) : null;
+
+    const zoneId = booking.startZoneId || (saved && saved.zoneId) || (unit && unit.zoneId) || (zoneById && zoneById.id) || '';
+    const zoneTitle = booking.startZoneTitle || (zoneById && zoneById.title) || (saved && saved.zoneTitle) || (unit && unit.zoneTitle) || 'Москва';
+    const address = booking.startAddress || (saved && saved.address) || (unit && unit.address) || 'Городская парковка';
+    const lat = booking.startLat != null ? Number(booking.startLat) : (saved ? Number(saved.lat) : (unit ? Number(unit.lat) : null));
+    const lng = booking.startLng != null ? Number(booking.startLng) : (saved ? Number(saved.lng) : (unit ? Number(unit.lng) : null));
+
+    return { zoneId, zoneTitle, address, lat, lng };
+};
+
+window.formatLocationPoint = function(zoneTitle, address) {
+    const z = String(zoneTitle || '').trim();
+    const a = String(address || '').trim();
+    if (z && a) return `${z}, ${a}`;
+    return z || a || 'Адрес не указан';
+};
+
 window.finalizeBookingRecord = function(booking, newStatus) {
     if (!booking) return booking;
     const wasActive = booking.status === 'Активна';
@@ -766,34 +790,44 @@ window.finalizeBookingRecord = function(booking, newStatus) {
         booking.total = live.total;
         booking.tariff = `Поминутный (${live.billedMinutes} мин • ${live.formattedTime})`;
     }
-    if (wasActive && newStatus === 'Завершена' && booking.plate) {
-        const normPlate = window.normalizePlate(booking.plate);
-        const saved = window.getSavedCarLocations()[normPlate];
-        const unit = (window.buildMellFleetUnits(false) || []).find(u => u.plate === normPlate);
-        const startLoc = (booking.startLat != null && booking.startLng != null)
-            ? {
-                lat: Number(booking.startLat),
-                lng: Number(booking.startLng),
-                zoneId: booking.startZoneId || (saved && saved.zoneId) || (unit && unit.zoneId)
-            }
-            : (saved || unit || null);
+    if (wasActive && booking.plate) {
+        const startInfo = window.resolveBookingStartInfo(booking);
+        booking.startZoneId = startInfo.zoneId;
+        booking.startZoneTitle = startInfo.zoneTitle;
+        booking.startAddress = startInfo.address;
+        if (startInfo.lat != null) booking.startLat = startInfo.lat;
+        if (startInfo.lng != null) booking.startLng = startInfo.lng;
 
-        let tripMinutes = elapsedSec / 60;
-        if (!booking.isMinuteTariff && elapsedSec < 120) {
-            const tStr = String(booking.tariff || '');
-            const hMatch = tStr.match(/(\d+)\s*ч/i);
-            if (hMatch) {
-                tripMinutes = Math.max(tripMinutes, Number(hMatch[1]) * 60);
-            } else if (/суточ/i.test(tStr)) {
-                tripMinutes = Math.max(tripMinutes, 8 * 60);
+        if (newStatus === 'Завершена') {
+            let tripMinutes = elapsedSec / 60;
+            if (!booking.isMinuteTariff && elapsedSec < 120) {
+                const tStr = String(booking.tariff || '');
+                const hMatch = tStr.match(/(\d+)\s*ч/i);
+                if (hMatch) {
+                    tripMinutes = Math.max(tripMinutes, Number(hMatch[1]) * 60);
+                } else if (/суточ/i.test(tStr)) {
+                    tripMinutes = Math.max(tripMinutes, 8 * 60);
+                }
             }
+
+            const endLoc = window.assignRealisticTripLocation(booking.plate, startInfo, tripMinutes);
+            if (endLoc) {
+                booking.endLat = endLoc.lat;
+                booking.endLng = endLoc.lng;
+                booking.endZoneId = endLoc.zoneId;
+                booking.endZoneTitle = endLoc.zoneTitle;
+                booking.endAddress = endLoc.address;
+            }
+        } else if (newStatus === 'Отменена') {
+            booking.endZoneId = startInfo.zoneId;
+            booking.endZoneTitle = startInfo.zoneTitle;
+            booking.endAddress = startInfo.address;
         }
-
-        window.assignRealisticTripLocation(booking.plate, startLoc, tripMinutes);
     }
     booking.status = newStatus;
     return booking;
 };
+
 
 
 

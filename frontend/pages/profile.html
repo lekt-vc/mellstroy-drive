@@ -69,6 +69,30 @@
             font-family: inherit;
             font-size: 0.88rem;
         }
+        .booking-route {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-main);
+            display: grid;
+            gap: 6px;
+            font-size: 0.86rem;
+        }
+        .booking-route__row {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .booking-route__label {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .booking-route__val {
+            color: var(--text-main);
+            font-weight: 700;
+        }
         .edit-row-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -468,6 +492,35 @@
                         </div>
                         <p class="booking-card__sub">${window.escapeHtml(b.tariff)} • ${window.escapeHtml(b.options)}</p>
                         <p class="booking-card__pay">Оплата: <strong>${window.escapeHtml(b.paymentMethod || 'Банковская карта')}</strong></p>
+                        ${(() => {
+                            const startInfo = window.resolveBookingStartInfo(b);
+                            const startText = window.formatLocationPoint(startInfo.zoneTitle, startInfo.address);
+                            let endText = '';
+                            if (b.status === 'Завершена') {
+                                if (b.endZoneTitle || b.endAddress) {
+                                    endText = window.formatLocationPoint(b.endZoneTitle, b.endAddress);
+                                } else {
+                                    const curLoc = b.plate ? window.getSavedCarLocations()[window.normalizePlate(b.plate)] : null;
+                                    endText = curLoc ? window.formatLocationPoint(curLoc.zoneTitle, curLoc.address) : startText;
+                                }
+                            } else if (b.status === 'Отменена') {
+                                endText = `Осталась на месте старта (${startText})`;
+                            } else {
+                                endText = 'В поездке — адрес зафиксируется после завершения';
+                            }
+                            return `
+                                <div class="booking-route">
+                                    <div class="booking-route__row">
+                                        <span class="booking-route__label">Место начала аренды:</span>
+                                        <span class="booking-route__val">${window.escapeHtml(startText)}</span>
+                                    </div>
+                                    <div class="booking-route__row">
+                                        <span class="booking-route__label">Где оставлена после аренды:</span>
+                                        <span class="booking-route__val">${window.escapeHtml(endText)}</span>
+                                    </div>
+                                </div>
+                            `;
+                        })()}
                         ${liveMeterHtml}
                         ${b.status === 'Активна' ? `
                             <div class="booking-card__actions">
@@ -506,6 +559,7 @@
     </script>
 </body>
 </html>
+
 
 
 

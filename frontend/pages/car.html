@@ -1018,6 +1018,8 @@
                 startLat: car.lat,
                 startLng: car.lng,
                 startZoneId: car.zoneId,
+                startZoneTitle: car.zoneTitle,
+                startAddress: car.address,
                 carName: car.name,
                 category: car.category,
                 tariff: isMinMode ? `Поминутный (${Number(car.priceMin)} ₽/мин)` : tariffLabel,
@@ -1119,6 +1121,8 @@
                 startLat: car.lat,
                 startLng: car.lng,
                 startZoneId: car.zoneId,
+                startZoneTitle: car.zoneTitle,
+                startAddress: car.address,
                 modelId: car.modelId,
                 author,
                 authorEmail: activeSession.email,
@@ -1241,6 +1245,7 @@
     </script>
 </body>
 </html>
+
 
 
 
