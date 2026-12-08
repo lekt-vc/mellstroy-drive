@@ -123,54 +123,24 @@ window.assignRealisticTripLocation = function(plate, startLoc, tripMinutes) {
     const zones = window.MELLDRIVE_ZONE_POINTS || [];
     if (!zones.length) return null;
 
-    const mins = Math.max(0.25, Number(tripMinutes) || 1);
+    const mins = Math.max(0.5, Number(tripMinutes) || 1);
     const originZone = (startLoc && startLoc.zoneId)
         ? (zones.find(z => z.id === startLoc.zoneId) || zones[0])
         : zones[0];
     const originLat = (startLoc && startLoc.lat != null) ? Number(startLoc.lat) : originZone.lat;
     const originLng = (startLoc && startLoc.lng != null) ? Number(startLoc.lng) : originZone.lng;
+    const originAddr = String((startLoc && startLoc.address) || '').trim();
 
-    // Средняя скорость растёт с длительностью поездки (городские улочки -> вылетные шоссе/МКАД)
-    let avgSpeedKmh = 36;
-    if (mins > 60) avgSpeedKmh = 58;
-    else if (mins > 20) avgSpeedKmh = 48;
-    else if (mins > 8) avgSpeedKmh = 42;
+    // Реалистичная средняя скорость в городе и на трассе + минимальный сдвиг на соседнюю улицу при завершении поездки
+    let avgSpeedKmh = 46;
+    if (mins > 60) avgSpeedKmh = 64;
+    else if (mins > 20) avgSpeedKmh = 54;
+    else if (mins > 8) avgSpeedKmh = 48;
 
     const maxRoadKm = avgSpeedKmh * (mins / 60);
-    // Коэффициент извилистости дорог 1.25 + минимальный сдвиг 150 м при очень короткой поездке
-    const maxCrowKm = Math.max(0.18, maxRoadKm / 1.25);
+    const minReachKm = mins >= 1 ? 1.65 : 0.85;
+    const maxCrowKm = Math.max(minReachKm, maxRoadKm / 1.2);
 
-    // Сценарий 1: сверхкороткая поездка (до ~1.2 км по прямой, например 30 сек - 2 мин) -> остаёмся рядом в том же городе
-    if (maxCrowKm < 1.2) {
-        const minShiftKm = Math.min(0.15, maxCrowKm * 0.5);
-        const shiftKm = minShiftKm + Math.random() * Math.max(0.05, maxCrowKm - minShiftKm);
-        const angle = Math.random() * Math.PI * 2;
-        const shifted = window.offsetGeoCoordsKm(originLat, originLng, shiftKm, angle);
-
-        // Подбираем ближайшую улицу этого же города
-        let nearestSpot = originZone.spots[0];
-        let bestDist = Infinity;
-        originZone.spots.forEach(s => {
-            const d = window.calcGeoDistanceKm(shifted.lat, shifted.lng, s.lat, s.lng);
-            if (d < bestDist) {
-                bestDist = d;
-                nearestSpot = s;
-            }
-        });
-
-        const localResult = {
-            zoneId: originZone.id,
-            zoneTitle: originZone.title,
-            zoneBadge: originZone.badge,
-            address: nearestSpot.addr,
-            lat: shifted.lat,
-            lng: shifted.lng
-        };
-        window.saveCarLocation(plate, localResult);
-        return localResult;
-    }
-
-    // Собираем все достижимые точки в рамках maxCrowKm
     const sameCityCandidates = [];
     const otherZoneCandidates = [];
 
@@ -188,8 +158,8 @@ window.assignRealisticTripLocation = function(plate, startLoc, tripMinutes) {
         });
     });
 
-    // С вероятностью 50% (или если другие города недостижимы) водитель просто покатался по своему городу
-    const stayInSameCity = !otherZoneCandidates.length || Math.random() < 0.5;
+    // ~55% поездок проходят внутри исходного города, ~45% — в соседние достижимые районы
+    const stayInSameCity = !otherZoneCandidates.length || Math.random() < 0.55;
     let pool = stayInSameCity ? sameCityCandidates : otherZoneCandidates;
 
     if (!pool.length) {
@@ -200,12 +170,11 @@ window.assignRealisticTripLocation = function(plate, startLoc, tripMinutes) {
         }));
     }
 
-    // Предпочитаем точки, отличные от самого старта (если есть выбор)
-    const movedPool = pool.filter(c => c.distKm >= 0.35);
-    const activePool = movedPool.length ? movedPool : pool;
+    // Исключаем точную улицу старта, чтобы машина реально переехала на другую улицу/парковку
+    const differentSpotPool = pool.filter(c => c.spot.addr !== originAddr && c.distKm >= 0.45);
+    const activePool = differentSpotPool.length ? differentSpotPool : pool;
 
-    // Взвешенный выбор: при межрайонной поездке ближние соседи выпадают чаще дальних границ
-    const weights = activePool.map(c => stayInSameCity ? 1 : (1 / (0.6 + c.distKm * 0.12)));
+    const weights = activePool.map(c => stayInSameCity ? 1 : (1 / (0.5 + c.distKm * 0.1)));
     const totalWeight = weights.reduce((acc, w) => acc + w, 0);
     let rnd = Math.random() * totalWeight;
     let chosen = activePool[0];
@@ -217,9 +186,11 @@ window.assignRealisticTripLocation = function(plate, startLoc, tripMinutes) {
         }
     }
 
-    // Небольшой разброс 120-350 м вокруг парковки, чтобы точка не накладывалась на старую
-    const jitterKm = 0.12 + Math.random() * 0.23;
-    const finalCoords = window.offsetGeoCoordsKm(chosen.spot.lat, chosen.spot.lng, jitterKm, Math.random() * Math.PI * 2);
+    // Сдвигаем координаты на 350-900 м от точки парковки и гарантируем минимум 750 м от точки старта
+    let finalCoords = window.offsetGeoCoordsKm(chosen.spot.lat, chosen.spot.lng, 0.35 + Math.random() * 0.55, Math.random() * Math.PI * 2);
+    if (window.calcGeoDistanceKm(originLat, originLng, finalCoords.lat, finalCoords.lng) < 0.75) {
+        finalCoords = window.offsetGeoCoordsKm(originLat, originLng, 0.85 + Math.random() * 0.75, Math.random() * Math.PI * 2);
+    }
 
     const finalLocation = {
         zoneId: chosen.zone.id,
@@ -234,7 +205,7 @@ window.assignRealisticTripLocation = function(plate, startLoc, tripMinutes) {
 };
 
 window.assignRandomRegionLocation = function(plate, prevLat, prevLng) {
-    return window.assignRealisticTripLocation(plate, { lat: prevLat, lng: prevLng }, 45);
+    return window.assignRealisticTripLocation(plate, { lat: prevLat, lng: prevLng }, 30);
 };
 
 window.MELLDRIVE_DEFAULT_MODELS = [
@@ -778,7 +749,7 @@ window.finalizeBookingRecord = function(booking, newStatus) {
     if (!booking) return booking;
     const wasActive = booking.status === 'Активна';
     const now = Date.now();
-    const startMs = Number(booking.startedAtMs) || (now - 60000);
+    const startMs = Number(booking.startedAtMs) || (now - 120000);
     const elapsedSec = Math.max(1, Math.floor((now - startMs) / 1000));
 
     if (booking.isMinuteTariff && wasActive && newStatus !== 'Активна') {
@@ -790,7 +761,10 @@ window.finalizeBookingRecord = function(booking, newStatus) {
         booking.total = live.total;
         booking.tariff = `Поминутный (${live.billedMinutes} мин • ${live.formattedTime})`;
     }
-    if (wasActive && booking.plate) {
+
+    const rawPlate = booking.plate || booking.carPlate || '';
+    if (wasActive && rawPlate) {
+        booking.plate = window.normalizePlate(rawPlate);
         const startInfo = window.resolveBookingStartInfo(booking);
         booking.startZoneId = startInfo.zoneId;
         booking.startZoneTitle = startInfo.zoneTitle;
@@ -828,6 +802,36 @@ window.finalizeBookingRecord = function(booking, newStatus) {
     return booking;
 };
 
-
-
+// Автоматически фиксируем реальные стартовые координаты и адрес при создании любой новой брони
+(function() {
+    if (window.__mellBookingStartHooked) return;
+    window.__mellBookingStartHooked = true;
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function(key, val) {
+        if (key === 'melldrive_bookings_v1' && typeof val === 'string') {
+            try {
+                const list = JSON.parse(val);
+                if (Array.isArray(list)) {
+                    let changed = false;
+                    list.forEach(b => {
+                        if (b && b.status === 'Активна' && (b.plate || b.carPlate) && !b.startAddress) {
+                            b.plate = window.normalizePlate(b.plate || b.carPlate);
+                            const info = window.resolveBookingStartInfo(b);
+                            b.startZoneId = info.zoneId;
+                            b.startZoneTitle = info.zoneTitle;
+                            b.startAddress = info.address;
+                            if (info.lat != null) b.startLat = info.lat;
+                            if (info.lng != null) b.startLng = info.lng;
+                            changed = true;
+                        }
+                    });
+                    if (changed) {
+                        val = JSON.stringify(list);
+                    }
+                }
+            } catch (e) {}
+        }
+        origSetItem(key, val);
+    };
+})();
 
