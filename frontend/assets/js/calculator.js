@@ -30,7 +30,16 @@
             base = (Number(params.priceDay) || 0) + extras;
         }
 
-        return this.applyPromo(base, params.promoCode);
+        let effectivePromo = params.promoCode;
+        if (effectivePromo && typeof window.hasAccountUsedPromo === 'function') {
+            try {
+                const s = JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                if (s && s.email && window.hasAccountUsedPromo(s.email, effectivePromo)) {
+                    effectivePromo = '';
+                }
+            } catch (e) {}
+        }
+        return this.applyPromo(base, effectivePromo);
     },
 
     calcLiveMinuteBooking: function(booking, nowMs) {
@@ -76,3 +85,4 @@ window.formatDurationHms = function(sec) {
 window.calcLiveMinuteBooking = function(booking, nowMs) {
     return window.MellCalculator.calcLiveMinuteBooking(booking, nowMs);
 };
+

@@ -1140,8 +1140,108 @@
         renderReviews();
     </script>
     <script src="../assets/js/theme-session.js"></script>
+    <script id="mellSingleUsePromoGuard">
+        (function() {
+            const KNOWN_PROMOS = new Set(['MELL10', 'START300']);
+
+            function getCurrentSession() {
+                try {
+                    return JSON.parse(localStorage.getItem('melldrive_active_session_v1') || 'null');
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function findPromoInput() {
+                return document.querySelector('#promoInput, input[id*="promo" i], input[placeholder*="промо" i]');
+            }
+
+            function showPromoGuardError(inputEl, message) {
+                if (!inputEl) return;
+                const parent = inputEl.closest('div')?.parentElement || inputEl.parentElement;
+                let msgEl = parent ? parent.querySelector('[id*="promo" i]:not(input):not(button), .promo-msg, .promo-status') : null;
+                if (!msgEl && parent) {
+                    msgEl = document.createElement('div');
+                    msgEl.className = 'promo-guard-msg';
+                    msgEl.style.cssText = 'margin-top:6px; font-size:0.86rem; font-weight:700;';
+                    parent.appendChild(msgEl);
+                }
+                if (msgEl) {
+                    msgEl.style.color = 'var(--danger)';
+                    msgEl.textContent = message;
+                    msgEl.classList.remove('hidden');
+                }
+            }
+
+            // Перехватываем нажатие кнопки применения промокода
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                const inputEl = findPromoInput();
+                if (!inputEl) return;
+
+                const isPromoBtn = btn.id.toLowerCase().includes('promo') ||
+                    (btn.parentElement && btn.parentElement.contains(inputEl)) ||
+                    /применить/i.test(btn.textContent || '');
+                if (!isPromoBtn) return;
+
+                const code = String(inputEl.value || '').trim().toUpperCase();
+                if (!code) return;
+
+                const sess = getCurrentSession();
+                if (!sess || !sess.loggedIn || !sess.email) {
+                    if (KNOWN_PROMOS.has(code)) {
+                        e.stopImmediatePropagation();
+                        e.preventDefault();
+                        showPromoGuardError(inputEl, 'Войдите в аккаунт водителя, чтобы активировать промокод.');
+                    }
+                    return;
+                }
+
+                if (typeof window.hasAccountUsedPromo === 'function' && window.hasAccountUsedPromo(sess.email, code)) {
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                    showPromoGuardError(inputEl, `Промокод «${code}» уже был активирован на вашем аккаунте (доступна только 1 активация на аккаунт).`);
+                }
+            }, true);
+
+            // Перехватываем отправку формы бронирования (защита от двойной активации из двух вкладок)
+            document.addEventListener('submit', function(e) {
+                const inputEl = findPromoInput();
+                const code = inputEl ? String(inputEl.value || '').trim().toUpperCase() : '';
+                if (!code || !KNOWN_PROMOS.has(code)) return;
+
+                const sess = getCurrentSession();
+                if (sess && sess.email && typeof window.hasAccountUsedPromo === 'function' && window.hasAccountUsedPromo(sess.email, code)) {
+                    e.stopImmediatePropagation();
+                    e.preventDefault();
+                    inputEl.value = '';
+                    showPromoGuardError(inputEl, `Промокод «${code}» уже использован на вашем аккаунте и не может быть применён повторно.`);
+                }
+            }, true);
+
+            // Автоматически помечаем промокод использованным в момент сохранения нового заказа
+            const origSetItem = localStorage.setItem.bind(localStorage);
+            localStorage.setItem = function(key, val) {
+                origSetItem(key, val);
+                if (key === 'melldrive_bookings_v1' && typeof window.markAccountPromoUsed === 'function') {
+                    try {
+                        const list = JSON.parse(val || '[]');
+                        if (Array.isArray(list)) {
+                            list.forEach(b => {
+                                if (b && b.driverEmail && b.promoCode) {
+                                    window.markAccountPromoUsed(b.driverEmail, b.promoCode);
+                                }
+                            });
+                        }
+                    } catch (err) {}
+                }
+            };
+        })();
+    </script>
 </body>
 </html>
+
 
 
 

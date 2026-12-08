@@ -1,4 +1,82 @@
 ﻿window.MELLDRIVE_MODELS_KEY = 'melldrive_fleet_models_v3';
+window.MELLDRIVE_USED_PROMOS_KEY = 'melldrive_used_promos_v1';
+
+window.getAccountUsedPromos = function(email) {
+    const normEmail = String(email || '').trim().toLowerCase();
+    if (!normEmail) return [];
+    const used = new Set();
+
+    try {
+        const rawMap = JSON.parse(localStorage.getItem(window.MELLDRIVE_USED_PROMOS_KEY) || '{}');
+        if (rawMap && Array.isArray(rawMap[normEmail])) {
+            rawMap[normEmail].forEach(c => {
+                const code = String(c || '').trim().toUpperCase();
+                if (code) used.add(code);
+            });
+        }
+    } catch (e) {}
+
+    try {
+        const db = JSON.parse(localStorage.getItem('melldrive_accounts_db_v1') || '[]');
+        if (Array.isArray(db)) {
+            const acc = db.find(u => u && u.email && u.email.toLowerCase() === normEmail);
+            if (acc && Array.isArray(acc.usedPromos)) {
+                acc.usedPromos.forEach(c => {
+                    const code = String(c || '').trim().toUpperCase();
+                    if (code) used.add(code);
+                });
+            }
+        }
+    } catch (e) {}
+
+    try {
+        const bookings = JSON.parse(localStorage.getItem('melldrive_bookings_v1') || '[]');
+        if (Array.isArray(bookings)) {
+            bookings.forEach(b => {
+                if (b && b.driverEmail && b.driverEmail.toLowerCase() === normEmail && b.promoCode) {
+                    const code = String(b.promoCode).trim().toUpperCase();
+                    if (code) used.add(code);
+                }
+            });
+        }
+    } catch (e) {}
+
+    return Array.from(used);
+};
+
+window.hasAccountUsedPromo = function(email, promoCode) {
+    const code = String(promoCode || '').trim().toUpperCase();
+    if (!code) return false;
+    return window.getAccountUsedPromos(email).includes(code);
+};
+
+window.markAccountPromoUsed = function(email, promoCode) {
+    const normEmail = String(email || '').trim().toLowerCase();
+    const code = String(promoCode || '').trim().toUpperCase();
+    if (!normEmail || !code) return;
+
+    try {
+        const rawMap = JSON.parse(localStorage.getItem(window.MELLDRIVE_USED_PROMOS_KEY) || '{}');
+        const mapObj = (rawMap && typeof rawMap === 'object' && !Array.isArray(rawMap)) ? rawMap : {};
+        const list = Array.isArray(mapObj[normEmail]) ? mapObj[normEmail].map(x => String(x).toUpperCase()) : [];
+        if (!list.includes(code)) list.push(code);
+        mapObj[normEmail] = list;
+        localStorage.setItem(window.MELLDRIVE_USED_PROMOS_KEY, JSON.stringify(mapObj));
+    } catch (e) {}
+
+    try {
+        const db = JSON.parse(localStorage.getItem('melldrive_accounts_db_v1') || '[]');
+        if (Array.isArray(db)) {
+            const idx = db.findIndex(u => u && u.email && u.email.toLowerCase() === normEmail);
+            if (idx !== -1) {
+                const accPromos = Array.isArray(db[idx].usedPromos) ? db[idx].usedPromos.map(x => String(x).toUpperCase()) : [];
+                if (!accPromos.includes(code)) accPromos.push(code);
+                db[idx].usedPromos = accPromos;
+                localStorage.setItem('melldrive_accounts_db_v1', JSON.stringify(db));
+            }
+        }
+    } catch (e) {}
+};
 window.MELLDRIVE_CAR_LOCATIONS_KEY = 'melldrive_car_locations_v1';
 
 window.getSavedCarLocations = function() {
@@ -716,5 +794,6 @@ window.finalizeBookingRecord = function(booking, newStatus) {
     booking.status = newStatus;
     return booking;
 };
+
 
 

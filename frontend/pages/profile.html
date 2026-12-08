@@ -118,6 +118,7 @@
                     <h3 id="driverProfileTitle" class="profile-box__title">Профиль водителя</h3>
                     <p id="driverProfileContacts" class="profile-box__meta"></p>
                     <p id="driverLicenseInfo" class="profile-box__license"></p>
+                    <p id="driverPromosInfo" class="profile-box__meta"></p>
                     <p class="profile-box__meta">Правило поминутной тарификации: минимум 1 минута, округление времени вверх до целой минуты.</p>
                 </div>
 
@@ -204,6 +205,10 @@
             document.getElementById('driverProfileTitle').textContent = 'Водитель: ' + (sess.name || sess.email) + (isAdm ? ' (Администратор)' : '');
             document.getElementById('driverProfileContacts').textContent = [sess.email, sess.phone].filter(Boolean).join(' • ');
             document.getElementById('driverLicenseInfo').textContent = sess.license ? ('ВУ: ' + sess.license + (sess.licenseConfirmed ? ' (подтверждено)' : '')) : '';
+            const usedPromos = typeof window.getAccountUsedPromos === 'function' ? window.getAccountUsedPromos(sess.email) : [];
+            const promoStatuses = ['START300', 'MELL10'].map(code => `${code} (${usedPromos.includes(code) ? 'использован' : 'доступен'})`).join(' • ');
+            const promoEl = document.getElementById('driverPromosInfo');
+            if (promoEl) promoEl.textContent = 'Промокоды аккаунта (1 раз на аккаунт): ' + promoStatuses;
             document.getElementById('editProfName').value = sess.name || '';
             document.getElementById('editProfPhone').value = sess.phone || '';
         }
@@ -501,5 +506,6 @@
     </script>
 </body>
 </html>
+
 
 
