@@ -551,6 +551,7 @@ body.light-theme .car-card {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
     gap: 16px;
+    align-items: start;
 }
 .faq-item {
     background: var(--bg-card);
@@ -623,5 +624,6 @@ body.light-theme .car-card {
     .header-snow-canvas { display: none; }
     .car-card, .car-card__img, .car-hover-specs, .btn { transition: none; }
 }
+
 
 

@@ -111,7 +111,7 @@
             <div class="section__header">
                 <div>
                     <h1 class="section__title" id="catalogHeading">Каталог моделей автопарка</h1>
-                    <p class="section__subtitle">Моделей в каталоге: <strong id="carsCount">0</strong> (всего в парке <strong id="unitsCount">0</strong> авто) <span id="zoneBadgeText"></span></p>
+                    <p class="section__subtitle">Всего в автопарке: <strong id="unitsCount">0</strong> авто • Доступно сейчас: <strong id="availableUnitsCount" style="color:var(--success);">0</strong> авто • Моделей доступно: <strong id="carsCount">0</strong> <span id="zoneBadgeText"></span></p>
                 </div>
                 <a id="allCarsBtn" href="catalog.html" class="btn btn--outline btn--sm hidden">Показать весь парк</a>
             </div>
@@ -239,7 +239,9 @@
             wrap.querySelectorAll('.cat-chip').forEach(btn => {
                 btn.addEventListener('click', () => {
                     catFilterEl.value = btn.dataset.cat;
-                    render();
+                    window.addEventListener('focus', render);
+        window.addEventListener('storage', render);
+        render();
                 });
             });
         }
@@ -350,8 +352,11 @@
         gearFilterEl.addEventListener('change', render);
         driveFilterEl.addEventListener('change', render);
         document.getElementById('sortFilter').addEventListener('change', render);
+        window.addEventListener('focus', render);
+        window.addEventListener('storage', render);
         render();
     </script>
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
+

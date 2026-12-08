@@ -206,11 +206,11 @@
         function renderHomeModels() {
             const models = window.getMellModels();
             const allUnits = window.buildMellFleetUnits(false);
-            document.getElementById('heroParkBadge').textContent = `${models.length} моделей • ${allUnits.length} автомобилей в парке • 24/7`;
+            const availableAll = allUnits.filter(u => !window.getActiveBookingForPlate(u.plate)); document.getElementById('heroParkBadge').textContent = `Всего в парке: ${allUnits.length} авто • Доступно сейчас: ${availableAll.length} • 24/7`;
             document.getElementById('homeModelsHeading').textContent = `Модельный ряд MELLDRIVE (${models.length} моделей)`;
             renderHomeFilters(models);
 
-            const list = activeCat === 'all' ? models : models.filter(m => m.category === activeCat);
+            const availModels = models.filter(m => allUnits.some(u => u.modelId === m.modelId && !window.getActiveBookingForPlate(u.plate))); const list = activeCat === 'all' ? availModels : availModels.filter(m => m.category === activeCat);
             const grid = document.getElementById('homeCarsGrid');
             grid.innerHTML = list.map(m => {
                 const units = allUnits.filter(u => u.modelId === m.modelId);
@@ -219,7 +219,7 @@
                 const safeName = window.escapeHtml(m.name);
                 const safeCat = window.escapeHtml(m.category);
                 const imgSrc = window.resolveCarImgPath(m.img, false);
-                const platesHtml = (m.plates || []).map(p => window.renderRuPlate(p, false)).join('');
+                const freeUnitsList = units.filter(u => !window.getActiveBookingForPlate(u.plate)); const platesHtml = freeUnitsList.map(u => window.renderRuPlate(u.plate, false)).join('');
 
                 return `
                     <article class="car-card">
@@ -247,3 +247,4 @@
     <script src="assets/js/theme-session.js"></script>
 </body>
 </html>
+

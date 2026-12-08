@@ -1,4 +1,52 @@
 ﻿window.MELLDRIVE_MODELS_KEY = 'melldrive_fleet_models_v3';
+window.MELLDRIVE_CAR_LOCATIONS_KEY = 'melldrive_car_locations_v1';
+
+window.getSavedCarLocations = function() {
+    try {
+        const raw = localStorage.getItem(window.MELLDRIVE_CAR_LOCATIONS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (e) {
+        return {};
+    }
+};
+
+window.saveCarLocation = function(plate, loc) {
+    const norm = window.normalizePlate(plate);
+    if (!norm || !loc) return;
+    const all = window.getSavedCarLocations();
+    all[norm] = loc;
+    localStorage.setItem(window.MELLDRIVE_CAR_LOCATIONS_KEY, JSON.stringify(all));
+};
+
+window.assignRandomRegionLocation = function(plate, prevLat, prevLng) {
+    const zones = window.MELLDRIVE_ZONE_POINTS || [];
+    if (!zones.length) return null;
+    let candidate = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+        const z = zones[Math.floor(Math.random() * zones.length)];
+        const s = z.spots[Math.floor(Math.random() * z.spots.length)];
+        const latJitter = (Math.random() - 0.5) * 0.014;
+        const lngJitter = (Math.random() - 0.5) * 0.022;
+        const lat = Number((s.lat + latJitter).toFixed(6));
+        const lng = Number((s.lng + lngJitter).toFixed(6));
+        candidate = {
+            zoneId: z.id,
+            zoneTitle: z.title,
+            zoneBadge: z.badge,
+            address: s.addr + ' (после поездки)',
+            lat,
+            lng
+        };
+        if (prevLat == null || Math.abs(lat - Number(prevLat)) > 0.0025 || Math.abs(lng - Number(prevLng)) > 0.0025) {
+            break;
+        }
+    }
+    if (candidate) {
+        window.saveCarLocation(plate, candidate);
+    }
+    return candidate;
+};
 
 window.MELLDRIVE_DEFAULT_MODELS = [
     {
@@ -318,6 +366,7 @@ window.saveMellModels = function(models) {
 };
 
 window.resetMellModels = function() {
+    localStorage.removeItem(window.MELLDRIVE_CAR_LOCATIONS_KEY);
     const fresh = window.MELLDRIVE_DEFAULT_MODELS.map(m => ({ ...m, plates: [...m.plates] }));
     window.saveMellModels(fresh);
     return fresh;
@@ -369,22 +418,34 @@ window.resolveCarImgPath = function(src, isSubPage) {
 window.buildMellFleetUnits = function(isSubPage) {
     const models = window.getMellModels();
     const zones = window.MELLDRIVE_ZONE_POINTS;
+    const savedLocations = window.getSavedCarLocations();
     const units = [];
     let geoSeq = 0;
 
     models.forEach(m => {
         const plates = Array.isArray(m.plates) && m.plates.length ? m.plates : ['А101МР77'];
         plates.forEach((plate, copyIdx) => {
+            const normPlate = window.normalizePlate(plate);
             const zone = zones[geoSeq % zones.length];
             const spotIdx = Math.floor(geoSeq / zones.length) % zone.spots.length;
             const spot = zone.spots[spotIdx];
             geoSeq++;
 
+            const customLoc = savedLocations[normPlate];
+            const loc = customLoc || {
+                zoneId: zone.id,
+                zoneTitle: zone.title,
+                zoneBadge: zone.badge,
+                address: spot.addr,
+                lat: spot.lat,
+                lng: spot.lng
+            };
+
             units.push({
                 id: `${m.modelId}-${copyIdx + 1}`,
                 modelId: m.modelId,
                 copyNumber: copyIdx + 1,
-                plate: window.normalizePlate(plate),
+                plate: normPlate,
                 name: m.name,
                 category: m.category,
                 specs: m.specs,
@@ -396,12 +457,12 @@ window.buildMellFleetUnits = function(isSubPage) {
                 priceHour: Number(m.priceHour),
                 priceDay: Number(m.priceDay),
                 img: window.resolveCarImgPath(m.img, isSubPage),
-                zoneId: zone.id,
-                zoneTitle: zone.title,
-                zoneBadge: zone.badge,
-                address: spot.addr,
-                lat: spot.lat,
-                lng: spot.lng
+                zoneId: loc.zoneId,
+                zoneTitle: loc.zoneTitle,
+                zoneBadge: loc.zoneBadge,
+                address: loc.address,
+                lat: loc.lat,
+                lng: loc.lng
             });
         });
     });
@@ -502,7 +563,8 @@ window.mellCarPlaceholder = function(imgEl, title, category) {
 
 window.finalizeBookingRecord = function(booking, newStatus) {
     if (!booking) return booking;
-    if (booking.isMinuteTariff && booking.status === 'Активна' && newStatus !== 'Активна') {
+    const wasActive = booking.status === 'Активна';
+    if (booking.isMinuteTariff && wasActive && newStatus !== 'Активна') {
         const now = Date.now();
         const live = window.calcLiveMinuteBooking(booking, now);
         booking.endedAtMs = now;
@@ -512,6 +574,11 @@ window.finalizeBookingRecord = function(booking, newStatus) {
         booking.total = live.total;
         booking.tariff = `Поминутный (${live.billedMinutes} мин • ${live.formattedTime})`;
     }
+    if (wasActive && newStatus === 'Завершена' && booking.plate) {
+        const prevLoc = window.getSavedCarLocations()[window.normalizePlate(booking.plate)];
+        window.assignRandomRegionLocation(booking.plate, prevLoc && prevLoc.lat, prevLoc && prevLoc.lng);
+    }
     booking.status = newStatus;
     return booking;
 };
+
