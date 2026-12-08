@@ -102,7 +102,7 @@
                 <p class="section__subtitle">Ответы на популярные вопросы по регистрации, тарифам, оплате и зонам завершения аренды</p>
 
                 <div class="faq-grid">
-                    <details class="faq-item" open>
+                    <details class="faq-item">
                         <summary>Кто может зарегистрироваться и арендовать автомобиль?</summary>
                         <p>Аренда доступна водителям от 18 лет с действующим водительским удостоверением категории B (10 цифр серии и номера). Проверка профиля выполняется сразу при регистрации.</p>
                     </details>
@@ -198,7 +198,25 @@
             wrap.querySelectorAll('.filter-pill').forEach(btn => {
                 btn.addEventListener('click', () => {
                     activeCat = btn.dataset.cat;
-                    renderHomeModels();
+                    function closeAllFaqItems() {
+            document.querySelectorAll('.faq-item').forEach(item => {
+                item.removeAttribute('open');
+            });
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) closeAllFaqItems();
+        });
+        window.addEventListener('pagehide', closeAllFaqItems);
+        window.addEventListener('pageshow', closeAllFaqItems);
+        window.addEventListener('blur', closeAllFaqItems);
+        document.querySelectorAll('a[href]').forEach(link => {
+            link.addEventListener('click', () => {
+                const href = link.getAttribute('href') || '';
+                if (!href.startsWith('#')) closeAllFaqItems();
+            });
+        });
+
+        renderHomeModels();
                 });
             });
         }
@@ -242,9 +260,28 @@
             }).join('');
         }
 
+        function closeAllFaqItems() {
+            document.querySelectorAll('.faq-item').forEach(item => {
+                item.removeAttribute('open');
+            });
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) closeAllFaqItems();
+        });
+        window.addEventListener('pagehide', closeAllFaqItems);
+        window.addEventListener('pageshow', closeAllFaqItems);
+        window.addEventListener('blur', closeAllFaqItems);
+        document.querySelectorAll('a[href]').forEach(link => {
+            link.addEventListener('click', () => {
+                const href = link.getAttribute('href') || '';
+                if (!href.startsWith('#')) closeAllFaqItems();
+            });
+        });
+
         renderHomeModels();
     </script>
     <script src="assets/js/theme-session.js"></script>
 </body>
 </html>
+
 

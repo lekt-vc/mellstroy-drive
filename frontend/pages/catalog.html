@@ -111,7 +111,7 @@
             <div class="section__header">
                 <div>
                     <h1 class="section__title" id="catalogHeading">Каталог моделей автопарка</h1>
-                    <p class="section__subtitle">Всего в автопарке: <strong id="unitsCount">0</strong> авто • Доступно сейчас: <strong id="availableUnitsCount" style="color:var(--success);">0</strong> авто • Моделей доступно: <strong id="carsCount">0</strong> <span id="zoneBadgeText"></span></p>
+                    <p class="section__subtitle">Всего в автопарке: <strong id="unitsCount">39</strong> авто • Доступно сейчас: <strong id="availableUnitsCount" style="color:var(--success);">39</strong> авто • Моделей: <strong id="carsCount">13</strong> <span id="zoneBadgeText"></span></p>
                 </div>
                 <a id="allCarsBtn" href="catalog.html" class="btn btn--outline btn--sm hidden">Показать весь парк</a>
             </div>
@@ -196,9 +196,6 @@
 
     <script src="../assets/js/fleet-data.js"></script>
     <script>
-        const allUnits = window.buildMellFleetUnits(true);
-        const models = window.getMellModels();
-
         const params = new URLSearchParams(window.location.search);
         const zoneParam = params.get('zone');
         const catParam = params.get('cat');
@@ -239,9 +236,7 @@
             wrap.querySelectorAll('.cat-chip').forEach(btn => {
                 btn.addEventListener('click', () => {
                     catFilterEl.value = btn.dataset.cat;
-                    window.addEventListener('focus', render);
-        window.addEventListener('storage', render);
-        render();
+                    render();
                 });
             });
         }
@@ -269,17 +264,23 @@
                 document.getElementById('allCarsBtn').classList.remove('hidden');
             }
 
-            const scopedUnits = activeZone ? allUnits.filter(u => u.zoneId === activeZone.id) : allUnits;
-            document.getElementById('unitsCount').textContent = scopedUnits.length;
+            const models = window.getMellModels();
+            const freshUnits = window.buildMellFleetUnits(true);
+            const scopedUnits = activeZone ? freshUnits.filter(u => u.zoneId === activeZone.id) : freshUnits;
+            const availableScopedUnits = scopedUnits.filter(u => !window.getActiveBookingForPlate(u.plate));
 
+            document.getElementById('unitsCount').textContent = scopedUnits.length;
+            document.getElementById('availableUnitsCount').textContent = availableScopedUnits.length;
+
+            // В каталоге отображаются только свободные экземпляры; арендованные машины скрываются
             const scopedModels = models
                 .map(m => {
-                    const units = scopedUnits.filter(u => u.modelId === m.modelId);
-                    if (!units.length) return null;
+                    const freeUnits = availableScopedUnits.filter(u => u.modelId === m.modelId);
+                    if (!freeUnits.length) return null;
                     const st = window.getModelAggregateRatingStats(m.modelId);
                     return {
                         ...m,
-                        units,
+                        freeUnits,
                         _ratingAvg: st.avg,
                         _ratingCount: st.count
                     };
@@ -297,7 +298,7 @@
                     m.specs.toLowerCase().includes(q) ||
                     String(m.drive || '').toLowerCase().includes(q) ||
                     String(m.year || '').toLowerCase().includes(q) ||
-                    m.units.some(u => window.normalizePlate(u.plate).includes(qPlate)))
+                    m.freeUnits.some(u => window.normalizePlate(u.plate).includes(qPlate)))
             );
 
             if (sort === 'price-asc') modelCards.sort((a, b) => Number(a.priceMin) - Number(b.priceMin));
@@ -308,24 +309,23 @@
             document.getElementById('carsCount').textContent = modelCards.length;
             const grid = document.getElementById('catalogGrid');
             if (!modelCards.length) {
-                grid.innerHTML = '<div class="profile-box"><p class="profile-box__meta">По выбранным фильтрам автомобили не найдены. Попробуйте сбросить параметры поиска.</p></div>';
+                grid.innerHTML = '<div class="profile-box"><p class="profile-box__meta">По выбранным фильтрам доступные автомобили не найдены.</p></div>';
                 return;
             }
 
             grid.innerHTML = modelCards.map(m => {
-                const freeUnits = m.units.filter(u => !window.getActiveBookingForPlate(u.plate));
-                const targetUnit = freeUnits[0] || m.units[0];
+                const targetUnit = m.freeUnits[0];
                 const safeName = window.escapeHtml(m.name);
                 const safeCat = window.escapeHtml(m.category);
                 const imgSrc = window.resolveCarImgPath(m.img, true);
-                const platesHtml = m.units.map(u => window.renderRuPlate(u.plate, false)).join('');
+                const platesHtml = m.freeUnits.map(u => window.renderRuPlate(u.plate, false)).join('');
                 const ratingHtml = m._ratingCount > 0
                     ? `<div class="car-card__rating">★ ${m._ratingAvg.toFixed(1)} (${m._ratingCount})</div>`
                     : `<div class="car-card__rating car-card__rating--empty">☆ 0.0 (нет оценок)</div>`;
 
                 return `
                     <article class="car-card">
-                        <div class="car-card__badge">${safeCat} • свободно ${freeUnits.length} из ${m.units.length}</div>
+                        <div class="car-card__badge">${safeCat} • доступно ${m.freeUnits.length} авто</div>
                         <a href="car.html?id=${encodeURIComponent(targetUnit.id)}" class="car-card__img-link" aria-label="Открыть ${safeName}">
                             <img class="car-card__img" src="${window.escapeHtml(imgSrc)}" alt="${safeName}" onerror="window.mellCarPlaceholder(this, '${safeName}', '${safeCat}')">
                             ${window.renderCarHoverOverlay(m)}
@@ -338,8 +338,8 @@
                                 <span class="car-card__price">${Number(m.priceMin)} ₽ / мин • ${Number(m.priceHour).toLocaleString('ru-RU')} ₽ / час</span>
                                 <span class="car-card__price-sub">или ${Number(m.priceDay).toLocaleString('ru-RU')} ₽ / день</span>
                             </div>
-                            <a href="car.html?id=${encodeURIComponent(targetUnit.id)}" class="btn ${freeUnits.length ? 'btn--primary' : 'btn--outline'} btn--block car-card__cta">
-                                ${freeUnits.length ? 'Выбрать и забронировать' : 'Посмотреть (все заняты)'}
+                            <a href="car.html?id=${encodeURIComponent(targetUnit.id)}" class="btn btn--primary btn--block car-card__cta">
+                                Выбрать и забронировать
                             </a>
                         </div>
                     </article>
@@ -359,4 +359,3 @@
     <script src="../assets/js/theme-session.js"></script>
 </body>
 </html>
-
