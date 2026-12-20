@@ -176,7 +176,7 @@
         .zone-car-chip:hover { border-color: var(--gold); color: var(--gold); }
         
     </style>
-    <link rel="stylesheet" href="../assets/css/mobile.css?v=20261220">
+    <link rel="stylesheet" href="../assets/css/mobile.css?v=20261220b">
 </head>
 <body>
     <header class="header">
@@ -379,7 +379,7 @@
                 return;
             }
 
-            leafletMap = L.map('carsLeafletMap', {
+            leafletMap = window.leafletMap = L.map('carsLeafletMap', {
                 center: [55.7558, 37.6173],
                 zoom: 10,
                 minZoom: 9,
@@ -529,6 +529,101 @@
         renderMap(false);
     </script>
     <script src="../assets/js/theme-session.js"></script>
+    <script id="mellMapMobileFix">
+    (function() {
+        let dispatchingResize = false;
+
+        function resetWrapperIfMobile(el, isMobile) {
+            if (!el || el === document.body || el.tagName === 'MAIN' || el.classList.contains('map-layout')) return;
+            if (isMobile) {
+                el.dataset.mellMapReset = '1';
+                el.style.setProperty('height', 'auto', 'important');
+                el.style.setProperty('min-height', '0', 'important');
+                el.style.setProperty('max-height', 'none', 'important');
+                el.style.setProperty('overflow', 'hidden', 'important');
+                el.style.setProperty('width', '100%', 'important');
+                el.style.setProperty('max-width', '100%', 'important');
+                if (el.id === 'mapFrameWrap' || /map[-_]?(frame|wrap|box|canvas)/i.test(el.className || '')) {
+                    el.style.setProperty('padding', '0', 'important');
+                }
+            } else if (el.dataset.mellMapReset === '1') {
+                ['height', 'min-height', 'max-height', 'overflow', 'width', 'max-width', 'padding'].forEach(prop => {
+                    el.style.removeProperty(prop);
+                });
+                delete el.dataset.mellMapReset;
+            }
+        }
+
+        function syncMobileMapLayout(allowDispatch) {
+            const mapEl = document.getElementById('carsLeafletMap') || document.querySelector('.leaflet-container');
+            if (!mapEl) return;
+
+            const isMobile = window.innerWidth <= 960;
+            const wrap = document.getElementById('mapFrameWrap') || mapEl.parentElement;
+            resetWrapperIfMobile(wrap, isMobile);
+
+            const parentWrap = wrap ? wrap.parentElement : null;
+            if (parentWrap && parentWrap !== document.body && parentWrap.tagName !== 'MAIN' && !parentWrap.classList.contains('map-layout')) {
+                const cs = window.getComputedStyle(parentWrap);
+                if ((isMobile && parseFloat(cs.minHeight) > 360) || parentWrap.dataset.mellMapReset === '1') {
+                    resetWrapperIfMobile(parentWrap, isMobile);
+                }
+            }
+
+            if (window.leafletMap && typeof window.leafletMap.invalidateSize === 'function') {
+                window.leafletMap.invalidateSize({ animate: false });
+            } else if (allowDispatch && !dispatchingResize) {
+                dispatchingResize = true;
+                window.dispatchEvent(new Event('resize'));
+                setTimeout(() => { dispatchingResize = false; }, 60);
+            }
+        }
+
+        function runWithRetries() {
+            syncMobileMapLayout(true);
+            setTimeout(() => syncMobileMapLayout(false), 180);
+            setTimeout(() => {
+                syncMobileMapLayout(false);
+                if (window.leafletMap && typeof window.leafletMap.invalidateSize === 'function') {
+                    window.leafletMap.invalidateSize({ animate: false });
+                }
+            }, 520);
+        }
+
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            if (dispatchingResize) return;
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => syncMobileMapLayout(false), 120);
+        });
+        window.addEventListener('orientationchange', () => setTimeout(runWithRetries, 220));
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', runWithRetries);
+        } else {
+            runWithRetries();
+        }
+        window.addEventListener('load', runWithRetries);
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const startObserver = () => {
+                const mapEl = document.getElementById('carsLeafletMap') || document.querySelector('.leaflet-container');
+                if (!mapEl) return;
+                const ro = new ResizeObserver(() => {
+                    if (window.leafletMap && typeof window.leafletMap.invalidateSize === 'function') {
+                        window.leafletMap.invalidateSize({ animate: false });
+                    }
+                });
+                ro.observe(mapEl);
+            };
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', startObserver);
+            } else {
+                startObserver();
+            }
+        }
+    })();
+    </script>
 </body>
 </html>
 
