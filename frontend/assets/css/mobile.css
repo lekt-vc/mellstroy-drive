@@ -1,0 +1,618 @@
+/* === MELLDRIVE MOBILE & TABLET ADAPTIVE (v2) === */
+.burger-btn {
+    display: none;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1.5px solid var(--btn-border, rgba(255, 255, 255, 0.2));
+    background: var(--bg-elevated, rgba(255, 255, 255, 0.06));
+    color: var(--text-main, #ffffff);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    touch-action: manipulation;
+    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+.burger-btn:hover,
+.burger-btn:focus-visible {
+    border-color: var(--gold, #eab308);
+    color: var(--gold, #eab308);
+    outline: none;
+}
+
+.mell-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mell-mobile-stack {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.header canvas,
+.header-snow-canvas {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    pointer-events: none !important;
+}
+
+/* --- Планшеты и небольшие экраны (<= 1024px) --- */
+@media (max-width: 1024px) {
+    html,
+    body {
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        overflow-x: clip !important;
+    }
+    body,
+    :root[data-theme="light"] body,
+    body.light-theme {
+        background-attachment: scroll !important;
+    }
+    .catalog-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .catalog-toolbar input[type="search"],
+    .catalog-toolbar #qInput {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+/* --- Карточки авто на мобильных и сенсорных экранах: фото полностью + полоса характеристик ПОД ним --- */
+@media (max-width: 960px), (hover: none) and (pointer: coarse) {
+    .car-card {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+    }
+    .car-card__img-link,
+    .car-card__img-wrap {
+        display: flex !important;
+        flex-direction: column !important;
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: hidden !important;
+        flex-shrink: 0 !important;
+    }
+    .car-card__img-link img,
+    .car-card__img-wrap img,
+    .car-card__img {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 16 / 10 !important;
+        object-fit: cover !important;
+        object-position: center !important;
+        flex-shrink: 0 !important;
+    }
+    .car-hover-specs {
+        position: static !important;
+        inset: auto !important;
+        top: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        left: auto !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        width: 100% !important;
+        max-height: none !important;
+        background: var(--bg-elevated, rgba(255, 255, 255, 0.04)) !important;
+        background-image: none !important;
+        color: var(--text-main) !important;
+        padding: 8px 12px !important;
+        border-top: 1px solid var(--border) !important;
+        border-bottom: 1px solid var(--border) !important;
+        pointer-events: auto !important;
+        box-sizing: border-box !important;
+    }
+    .car-hover-specs *,
+    .car-hover-specs__row,
+    .car-hover-specs__item {
+        color: var(--text-main) !important;
+        text-shadow: none !important;
+    }
+    .car-hover-specs__row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 4px 12px !important;
+        font-size: 0.78rem !important;
+        line-height: 1.3 !important;
+    }
+}
+
+/* --- Основной мобильный и планшетный адаптив (<= 960px) --- */
+@media (max-width: 960px) {
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+    html,
+    body {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        overflow-x: clip !important;
+    }
+    main,
+    section,
+    .section,
+    .container {
+        max-width: 100% !important;
+    }
+    img, svg, video, canvas {
+        max-width: 100%;
+    }
+    .cars-grid > *,
+    .faq-grid > *,
+    .bookings-grid > *,
+    .profile-grid-top > *,
+    .footer__grid > *,
+    .map-layout > *,
+    .car-detail-layout > *,
+    .car-grid > *,
+    .car-layout > *,
+    .car-page-grid > *,
+    .booking-layout > *,
+    .booking-grid > *,
+    .detail-grid > *,
+    .admin-grid > *,
+    .admin-add-grid > *,
+    .ui-grid > * {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    /* Шапка и бургер-меню */
+    .header {
+        overflow: visible !important;
+        z-index: 300 !important;
+    }
+    .header__container {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        min-height: 60px !important;
+        padding: 0 14px !important;
+        gap: 10px !important;
+        width: 100% !important;
+    }
+    .header__actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        flex-shrink: 0 !important;
+    }
+    .burger-btn {
+        display: inline-flex !important;
+    }
+    .header .nav {
+        position: absolute !important;
+        top: 100% !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: calc(100vh - 60px) !important;
+        max-height: calc(100dvh - 60px) !important;
+        overflow-y: auto !important;
+        padding: 12px 14px 18px !important;
+        background: var(--header-bg, #0f172a) !important;
+        backdrop-filter: blur(18px) !important;
+        -webkit-backdrop-filter: blur(18px) !important;
+        border-bottom: 1.5px solid var(--border) !important;
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42) !important;
+        display: none !important;
+        z-index: 310 !important;
+    }
+    .header.nav-open .nav {
+        display: flex !important;
+    }
+    .header .nav__list {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .header .nav__link {
+        display: block !important;
+        width: 100% !important;
+        padding: 11px 14px !important;
+        border-radius: 10px !important;
+        border-bottom: none !important;
+        background: var(--bg-elevated) !important;
+        font-size: 0.96rem !important;
+        touch-action: manipulation;
+    }
+    .header .nav__link.active {
+        background: var(--gold-soft) !important;
+        color: var(--gold) !important;
+    }
+
+    /* На планшетах 561-960px — по 2 компактные карточки в ряд */
+    .cars-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+    }
+    .faq-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+        align-items: start !important;
+    }
+
+    /* Двухколоночные страницы */
+    .profile-grid-top,
+    .map-layout,
+    .car-detail-layout,
+    .car-grid,
+    .car-layout,
+    .car-page-grid,
+    .booking-layout,
+    .booking-grid,
+    .detail-grid,
+    .detail-layout,
+    .admin-grid,
+    .admin-add-grid,
+    .ui-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 16px !important;
+    }
+    .booking-sidebar,
+    .booking-card-sticky,
+    .car-booking-box,
+    .booking-panel {
+        position: static !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Админка и таблицы */
+    .admin-panel-box {
+        padding: 14px !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    .admin-panel-box .panel-head {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+    }
+    .admin-panel-box .panel-head > div {
+        flex-wrap: wrap !important;
+    }
+    #vaultMasterKeyInput {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .admin-panel-box table {
+        min-width: 640px;
+    }
+
+    /* Карта */
+    #carsLeafletMap {
+        height: 360px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    #zoneList,
+    .zone-list {
+        max-height: 240px !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .footer__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 20px !important;
+    }
+
+    /* Автоопределённые многоколоночные сетки из страниц проекта */
+    .admin-stats,
+    .add-car-grid,
+    .car-detail,
+    .tariff-options,
+    .payment-options,
+    .card-inputs-row,
+    .map-layout,
+    .edit-row-2,
+    .uikit-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 14px !important;
+    }
+}
+
+/* --- Смартфоны (<= 640px) --- */
+@media (max-width: 640px) {
+    .container {
+        padding: 0 12px !important;
+    }
+    .section {
+        padding: 22px 0 !important;
+    }
+    .section__header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        margin-bottom: 14px !important;
+        gap: 8px !important;
+    }
+    .section__title {
+        font-size: 1.38rem !important;
+        line-height: 1.2 !important;
+    }
+    .section__subtitle {
+        font-size: 0.88rem !important;
+        line-height: 1.35 !important;
+    }
+    .logo {
+        font-size: 1.15rem !important;
+        white-space: nowrap !important;
+    }
+    .header__actions .btn {
+        padding: 7px 12px !important;
+        font-size: 0.84rem !important;
+        min-height: 36px !important;
+    }
+
+    /* Hero блок */
+    .hero {
+        padding: 14px 0 8px !important;
+    }
+    .hero .container {
+        padding: 18px 14px !important;
+        border-radius: 16px !important;
+    }
+    .hero__badge {
+        font-size: 0.74rem !important;
+        padding: 4px 10px !important;
+        white-space: normal !important;
+        line-height: 1.3 !important;
+    }
+    .hero__title {
+        font-size: 1.48rem !important;
+        line-height: 1.18 !important;
+        margin-top: 10px !important;
+    }
+    .hero__subtitle {
+        font-size: 0.9rem !important;
+        line-height: 1.4 !important;
+    }
+    .nowrap-phrase {
+        white-space: normal !important;
+    }
+    .hero__actions {
+        flex-direction: column !important;
+        gap: 8px !important;
+        margin-top: 14px !important;
+    }
+    .hero__actions .btn {
+        width: 100% !important;
+        min-height: 42px !important;
+        justify-content: center !important;
+    }
+
+    /* Компактная карточка авто — вся информация помещается на экран сразу */
+    .car-card__badge {
+        top: 8px !important;
+        left: 8px !important;
+        right: auto !important;
+        padding: 4px 8px !important;
+        font-size: 0.71rem !important;
+        line-height: 1.2 !important;
+        max-width: calc(100% - 16px) !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        z-index: 4 !important;
+    }
+    .car-card__body {
+        padding: 12px 13px 13px !important;
+        gap: 7px !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        overflow: visible !important;
+    }
+    .car-card__title {
+        font-size: 1.04rem !important;
+        line-height: 1.25 !important;
+        margin: 0 !important;
+        overflow-wrap: anywhere !important;
+    }
+    .car-card__rating {
+        font-size: 0.82rem !important;
+    }
+    .plates-row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 5px !important;
+        max-width: 100% !important;
+    }
+    .ru-plate,
+    .plate-badge {
+        max-width: 100% !important;
+        font-size: 0.76rem !important;
+        white-space: nowrap !important;
+    }
+    .car-card__pricing {
+        gap: 2px !important;
+        margin-top: 2px !important;
+    }
+    .car-card__price {
+        font-size: 0.94rem !important;
+        line-height: 1.25 !important;
+    }
+    .car-card__price-sub {
+        font-size: 0.78rem !important;
+    }
+    .car-card__cta,
+    .car-card .btn {
+        width: 100% !important;
+        min-height: 40px !important;
+        padding: 9px 12px !important;
+        font-size: 0.88rem !important;
+        margin-top: 2px !important;
+    }
+
+    /* Открытая карточка авто (car.html) */
+    .car-hero-img,
+    .car-main-photo,
+    .car-detail__img,
+    .car-gallery img {
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 16 / 10 !important;
+        max-height: 240px !important;
+        object-fit: cover !important;
+        object-position: center !important;
+        border-radius: 12px !important;
+    }
+    .tariff-tabs,
+    .tariff-modes,
+    .pay-methods {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 8px !important;
+    }
+
+    /* Фильтры и быстрые кнопки */
+    .filter-pills,
+    .catalog-quick-pills {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 7px !important;
+    }
+    .filter-pill,
+    .cat-chip {
+        padding: 6px 11px !important;
+        font-size: 0.8rem !important;
+        touch-action: manipulation;
+    }
+    .catalog-menu-panel {
+        padding: 12px !important;
+        margin-bottom: 16px !important;
+        gap: 10px !important;
+        border-radius: 14px !important;
+    }
+    .catalog-toolbar {
+        gap: 8px !important;
+    }
+    input,
+    select,
+    textarea,
+    .catalog-toolbar input,
+    .catalog-toolbar select {
+        font-size: 16px !important;
+        min-height: 42px !important;
+        max-width: 100% !important;
+    }
+    .catalog-toolbar input,
+    .catalog-toolbar select {
+        padding: 8px 10px !important;
+    }
+
+    /* Карта */
+    #carsLeafletMap {
+        height: 320px !important;
+    }
+    #plateCheckForm {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+    }
+    #plateCheckForm input,
+    #plateCheckForm button {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* FAQ */
+    .faq-item {
+        padding: 13px 14px !important;
+    }
+    .faq-item summary {
+        font-size: 0.92rem !important;
+        line-height: 1.3 !important;
+        gap: 10px !important;
+    }
+
+    /* Кабинет и авторизация */
+    .bookings-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+    }
+    .booking-card,
+    .profile-box {
+        padding: 14px !important;
+        border-radius: 14px !important;
+    }
+    .edit-row-2 {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px !important;
+    }
+    .auth-page {
+        padding: 16px 12px !important;
+        align-items: flex-start !important;
+    }
+    .auth-card {
+        padding: 20px 15px !important;
+        border-radius: 14px !important;
+    }
+
+    .footer {
+        margin-top: 28px !important;
+        padding: 24px 0 18px !important;
+    }
+    .footer__grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 16px !important;
+    }
+    .footer__bottom {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+    }
+}
+
+/* --- Смартфоны (<= 560px): строго 1 карточка в ряд без обрезки --- */
+@media (max-width: 560px) {
+    .cars-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 14px !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .catalog-toolbar {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    .hero__title {
+        font-size: 1.36rem !important;
+    }
+    .header__actions .btn {
+        padding: 6px 10px !important;
+        font-size: 0.8rem !important;
+    }
+    .burger-btn,
+    .theme-toggle {
+        width: 36px !important;
+        height: 36px !important;
+    }
+}

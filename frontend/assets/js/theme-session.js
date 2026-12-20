@@ -1,4 +1,4 @@
-﻿(function() {
+(function() {
     if (window.__mellThemeSessionInit) return;
     window.__mellThemeSessionInit = true;
 
@@ -350,3 +350,103 @@
     }
 })();
 
+/* === MELL MOBILE RUNTIME START === */
+(function() {
+    function initMobileBurgerMenu() {
+        const header = document.querySelector('header.header');
+        const actions = header ? header.querySelector('.header__actions') : null;
+        const nav = header ? header.querySelector('.nav') : null;
+        if (!header || !actions || !nav || header.querySelector('#burgerToggle')) return;
+
+        const ICON_OPEN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+        const ICON_CLOSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'burger-btn';
+        btn.id = 'burgerToggle';
+        btn.setAttribute('aria-label', 'Открыть меню навигации');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.innerHTML = ICON_OPEN;
+        actions.appendChild(btn);
+
+        const setOpen = (open) => {
+            header.classList.toggle('nav-open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            btn.setAttribute('aria-label', open ? 'Закрыть меню навигации' : 'Открыть меню навигации');
+            btn.innerHTML = open ? ICON_CLOSE : ICON_OPEN;
+        };
+
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setOpen(!header.classList.contains('nav-open'));
+        });
+        nav.addEventListener('click', (e) => {
+            if (e.target.closest('a')) setOpen(false);
+        });
+        document.addEventListener('click', (e) => {
+            if (header.classList.contains('nav-open') && !header.contains(e.target)) setOpen(false);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && header.classList.contains('nav-open')) setOpen(false);
+        });
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 960 && header.classList.contains('nav-open')) setOpen(false);
+        });
+    }
+
+    function wrapWideTables() {
+        document.querySelectorAll('table').forEach((tbl) => {
+            if (tbl.closest('.mell-table-scroll')) return;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'mell-table-scroll';
+            tbl.parentNode.insertBefore(wrapper, tbl);
+            wrapper.appendChild(tbl);
+        });
+    }
+
+    function fixOverflowingGridsOnMobile() {
+        document.querySelectorAll('.mell-mobile-stack').forEach((el) => {
+            el.classList.remove('mell-mobile-stack');
+        });
+        if (window.innerWidth > 960) return;
+
+        document.querySelectorAll('main *').forEach((el) => {
+            if (el.closest('.mell-table-scroll') || el.closest('#carsLeafletMap') || el.closest('.ru-plate') || el.classList.contains('cars-grid')) return;
+            if (el.clientWidth === 0) return;
+            const cs = window.getComputedStyle(el);
+            if (cs.display === 'grid' && el.scrollWidth > el.clientWidth + 4) {
+                el.classList.add('mell-mobile-stack');
+            }
+        });
+    }
+
+    function runMobilePass() {
+        initMobileBurgerMenu();
+        wrapWideTables();
+        fixOverflowingGridsOnMobile();
+        if (window.leafletMap && typeof window.leafletMap.invalidateSize === 'function') {
+            setTimeout(() => window.leafletMap.invalidateSize(), 120);
+        }
+    }
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(fixOverflowingGridsOnMobile, 140);
+    });
+    window.addEventListener('orientationchange', () => {
+        setTimeout(runMobilePass, 200);
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            runMobilePass();
+            setTimeout(fixOverflowingGridsOnMobile, 280);
+        });
+    } else {
+        runMobilePass();
+        setTimeout(fixOverflowingGridsOnMobile, 280);
+    }
+})();
+/* === MELL MOBILE RUNTIME END === */
